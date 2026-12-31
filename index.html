@@ -165,7 +165,8 @@ document.getElementById('zoomIn').onclick=()=>zoomAt(Math.min(2.1,scale*1.15),wo
 document.getElementById('zoomOut').onclick=()=>zoomAt(Math.max(.45,scale/1.15),workspace.clientWidth/2+workspace.getBoundingClientRect().left,workspace.clientHeight/2+workspace.getBoundingClientRect().top);
 document.getElementById('zoomReset').onclick=()=>{scale=1;panX=-4700;panY=-4750;worldTransform()};
 function seed(name,x,y){addCard(name,x,y)}
-seed('사람',4770,4740);seed('나무',4790,4840);seed('곡식',4990,4740);seed('채집',5010,4840);
+seed('사람',4770,4740);seed('나무',4790,4840);seed('곡식',4990,4740);
+detectRecipes();
 updateGold();drawShop();worldTransform();
 })();
 </script></body></html>
