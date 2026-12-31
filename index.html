@@ -46,6 +46,7 @@ let gold=100,tab='resources',panX=-4700,panY=-4750,scale=1,z=1,nextId=1,selected
 const cards=[];
 const catalog=[
  {name:'나무',kind:'resource',emoji:'🪵',price:12,value:3},
+ {name:'과일',kind:'resource',emoji:'🍎',price:16,value:5},
  {name:'돌',kind:'resource',emoji:'🪨',price:18,value:5},
  {name:'곡식',kind:'resource',emoji:'🌾',price:14,value:4},
  {name:'목재',kind:'resource',emoji:'🪚',price:24,value:8},
@@ -55,6 +56,7 @@ const catalog=[
  {name:'제작',kind:'action',emoji:'🔨',price:28}
 ];
 const recipes=[
+ {key:'과일|나무',needs:['과일','나무'],result:'과일나무',merge:true},
  {key:'나무|사람',needs:['나무','사람'],result:'목재',interval:5000,wood:true},
  {key:'곡식|사람|채집',needs:['곡식','사람','채집'],result:'식량',interval:6000,gathering:true}
 ];
@@ -182,13 +184,22 @@ function detectRecipes(){
   if(!recipe.needs.every(n=>matches.some(c=>c.name===n)))continue;
   const chosen=recipe.needs.map(n=>matches.find(c=>c.name===n));
   if(!recipeIsExactStack(chosen))continue;
+  if(recipe.merge){
+   const x=chosen.reduce((sum,c)=>sum+c.x,0)/chosen.length;
+   const y=chosen.reduce((sum,c)=>sum+c.y,0)/chosen.length;
+   for(const c of chosen){c.el.remove();cards.splice(cards.indexOf(c),1);}
+   stopInvalidGroups();
+   addCard(recipe.result,x,y,{remaining:null});
+   say(recipe.result+' 카드 완성!');
+   continue;
+  }
   const signature=recipe.key;if(groups.has(signature))continue;
   const group={recipe,chosen,produced:0,timer:null,startedAt:performance.now()};groups.set(signature,group);
   createRecipeProgress(group);
   say(recipe.result+' 생산 조합 발견!');
   const tick=()=>{
    if(!groups.has(signature))return;
-   if(!group.chosen.every(c=>cards.includes(c))||!recipeIsConnected(group.chosen)){
+   if(!group.chosen.every(c=>cards.includes(c))||!recipeIsExactStack(group.chosen)){
     clearTimeout(group.timer);group.progress?.remove();groups.delete(signature);return;
    }
    const consumable=recipe.wood?'나무':recipe.gathering?'채집':null;
@@ -245,8 +256,17 @@ workspace.addEventListener('pointerup',pointerEnd);workspace.addEventListener('p
 function zoomAt(next,cx,cy){const r=workspace.getBoundingClientRect(),x=cx-r.left,y=cy-r.top,wx=(x-panX)/scale,wy=(y-panY)/scale;scale=Math.min(2.1,Math.max(.25,next));panX=x-wx*scale;panY=y-wy*scale;worldTransform()}
 workspace.addEventListener('wheel',e=>{e.preventDefault();zoomAt(scale*(e.deltaY<0?1.1:.9),e.clientX,e.clientY)},{passive:false});
 function seed(name,x,y){addCard(name,x,y)}
-seed('사람',4770,4740);seed('나무',4790,4840);seed('곡식',4990,4740);
-detectRecipes();
-updateGold();drawShop();worldTransform();setInterval(updateRecipeProgress,50);
+const startCenterX=5000,startY=4930;
+seed('사람',startCenterX-150,startY);
+seed('나무',startCenterX,startY);
+seed('곡식',startCenterX+150,startY);
+function centerStartingView(){
+ const rect=workspace.getBoundingClientRect();
+ panX=rect.width/2-startCenterX;
+ panY=rect.height/2-startY;
+ worldTransform();
+}
+updateGold();drawShop();centerStartingView();
+window.addEventListener('resize',centerStartingView);setInterval(updateRecipeProgress,50);
 })();
 </script></body></html>
