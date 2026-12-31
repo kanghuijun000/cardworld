@@ -62,7 +62,8 @@ const catalog=[
 ];
 const recipes=[
  {key:'농사|사람|숙련',needs:['사람','숙련','농사'],result:'농사꾼',merge:true},
- {key:'과일|농사|농사꾼',needs:['농사꾼','과일','농사'],result:'과일나무',merge:true,interval:10000,healthCost:2},
+ {key:'과일|농사|사람',needs:['사람','과일','농사'],result:'과일나무',merge:true,interval:30000,healthCost:2},
+ {key:'과일|농사|농사꾼',needs:['농사꾼','과일','농사'],result:'과일나무',merge:true,interval:10000,healthCost:1},
  {key:'나무|사람',needs:['나무','사람'],result:'목재',interval:5000,wood:true},
  {key:'돌|사람',needs:['돌','사람'],result:'석재',interval:7000},
  {key:'목재|사람',needs:['목재','사람'],result:'막대기',interval:3000,consume:'목재'},
