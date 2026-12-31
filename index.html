@@ -51,7 +51,7 @@ let gold=100,tab='resources',panX=-4700,panY=-4750,scale=1,z=1,nextId=1,selected
 const cards=[];
 const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},도끼:{kind:'resource',emoji:'🪓',value:45},농사꾼:{kind:'person',emoji:'🧑‍🌾'}};
 const catalog=[
- {name:'나무',kind:'resource',emoji:'🪵',price:150,value:70},
+ {name:'나무',kind:'resource',emoji:'🪵',price:120,value:70},
  {name:'과일',kind:'resource',emoji:'🍎',price:24,value:10},
  {name:'돌',kind:'resource',emoji:'🪨',price:32,value:15},
  {name:'곡식',kind:'resource',emoji:'🌾',price:20,value:9},
@@ -82,7 +82,7 @@ function updateGold(){goldEl.textContent=gold}
 function worldTransform(){world.style.transform='translate('+panX+'px,'+panY+'px) scale('+scale+')'}
 function addCard(name,x,y,opts={}){
  const def=catalog.find(c=>c.name===name)||derivedDefinitions[name]||{name,kind:'resource',emoji:'✨',value:1};
- const c={id:nextId++,name,kind:def.kind,emoji:def.emoji,x,y,z:++z,remaining:opts.remaining??(['나무','돌','곡식','채집'].includes(name)?5:null),...(def.kind==='person'?{health:10}:{}),...opts};
+ const c={id:nextId++,name,kind:def.kind,emoji:def.emoji,x,y,z:++z,remaining:opts.remaining??(['나무','돌','곡식'].includes(name)?5:name==='채집'?7:null),...(def.kind==='person'?{health:10}:{}),...opts};
  const el=document.createElement('div');el.className='card';el.dataset.id=c.id;el.innerHTML='<div class="emoji"></div><div class="name"></div><div class="kind"></div><div class="foot"></div>';
  el.querySelector('.emoji').textContent=c.emoji;el.querySelector('.name').textContent=c.name;
  el.querySelector('.kind').textContent=c.kind==='person'?'사람 카드':c.kind==='action'?'행동 카드':'자원 카드';
@@ -399,7 +399,7 @@ function drawShop(){
   '식량':'사람 카드에 사용하면 체력을 회복시킵니다.',
   '과일나무':'사람과 채집을 조합하면 6초마다 과일을 생산합니다. 10회 수확하면 나무가 됩니다.',
   '사람':'자원 생산과 다양한 조합에 필요한 기본 카드입니다. 작업할 때 체력을 소모합니다.',
-  '채집':'사람과 곡식을 조합해 식량을 얻거나, 과일나무에서 과일을 수확합니다.',
+  '채집':'사람과 곡식을 조합해 식량을 얻거나, 과일나무에서 과일을 수확합니다. 7회 사용하면 소멸합니다.',
   '제작':'막대기와 석재를 조합해 도끼를 제작하는 데 사용합니다.',
   '농사':'사람 또는 농사꾼과 과일을 조합해 과일나무를 만듭니다.',
   '숙련':'사람 및 농사와 조합해 농사꾼을 만드는 데 사용합니다.'
