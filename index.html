@@ -232,10 +232,11 @@ function recipeIsExactStack(chosen){
  }
  return component.size===chosen.length&&chosen.every(card=>component.has(card));
 }
+function removeGroupVisuals(group){group.progress?.remove();(group.connectors||[]).forEach(connector=>connector.remove());if(group.connectors)group.connectors.length=0;}
 function stopInvalidGroups(){
  for(const [signature,group] of groups){
   if(!group.chosen.every(c=>cards.includes(c))||!recipeIsExactStack(group.chosen)){
-   clearTimeout(group.timer);group.progress?.remove();groups.delete(signature);
+   clearTimeout(group.timer);removeGroupVisuals(group);groups.delete(signature);
   }
  }
 }
@@ -291,14 +292,14 @@ function detectRecipes(){
     const y=chosen.reduce((sum,c)=>sum+c.y,0)/chosen.length;
     const person=chosen.find(c=>c.kind==='person')||null;
     if(person&&person.health<=0){say('체력이 없어 농사를 지을 수 없습니다.');continue;}
-    const group={recipe,chosen,person,produced:0,timer:null,startedAt:performance.now()};
+    const group={recipe,chosen,person,produced:0,timer:null,startedAt:performance.now(),connectors:[]};
     groups.set(signature,group);createRecipeProgress(group);
     const workInterval=person&&person.health<4?recipe.interval*2:recipe.interval;
     say(recipe.result+' 제작 시작 · '+(workInterval/1000)+'초');
     group.timer=setTimeout(()=>{
      if(!groups.has(signature))return;
      if(!group.chosen.every(c=>cards.includes(c))||!recipeIsExactStack(group.chosen)){
-      group.progress?.remove();groups.delete(signature);return;
+      removeGroupVisuals(group);groups.delete(signature);return;
      }
      if(person&&person.health<=0){
       group.progress?.remove();groups.delete(signature);say('체력이 없어 농사가 중단됐습니다.');return;
@@ -321,7 +322,7 @@ function detectRecipes(){
   }
   const signature=recipe.key;if(groups.has(signature))continue;
   const person=chosen.find(c=>c.kind==='person')||null;
-  const group={recipe,chosen,person,produced:0,timer:null,startedAt:performance.now(),runTick:null};groups.set(signature,group);
+  const group={recipe,chosen,person,produced:0,timer:null,startedAt:performance.now(),runTick:null,connectors:[]};groups.set(signature,group);
   createRecipeProgress(group);
   say(recipe.result+' 생산 조합 발견!');
   const tick=()=>{
@@ -341,7 +342,7 @@ function detectRecipes(){
    const output=addCard(recipe.result,outputX,outputY,{remaining:null,output:true});
    const connector=document.createElement('div');connector.className='recipe-connector';
    connector.style.left=(outputX+62)+'px';connector.style.top=connectorTop+'px';
-   connector.style.height=connectorHeight+'px';connector.style.zIndex=String(output.z-1);world.appendChild(connector);
+   connector.style.height=connectorHeight+'px';connector.style.zIndex=String(output.z-1);world.appendChild(connector);group.connectors.push(connector);
    group.produced++;
    if(group.person){group.person.health=Math.max(0,group.person.health-1);renderCard(group.person);}
    if(oneTimeResource){
