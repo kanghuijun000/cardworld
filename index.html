@@ -69,11 +69,11 @@ const recipes=[
  {key:'과일|농사|사람',needs:['사람','과일','농사'],result:'과일나무',merge:true,interval:30000,healthCost:2},
  {key:'과일|농사|농사꾼',needs:['농사꾼','과일','농사'],result:'과일나무',merge:true,interval:10000,healthCost:1},
  {key:'나무|사람',needs:['나무','사람'],result:'목재',interval:5000,wood:true},
- {key:'돌|사람',needs:['돌','사람'],result:'석재',interval:7000},
+ {key:'돌|사람',needs:['돌','사람'],result:'석재',interval:7000,stone:true},
  {key:'목재|사람',needs:['목재','사람'],result:'막대기',interval:3000,consume:'목재'},
  {key:'막대기|석재|제작',needs:['막대기','석재','제작'],result:'도끼',merge:true},
  {key:'도끼|나무|사람',needs:['도끼','나무','사람'],result:'목재',interval:2500,wood:true,axe:true},
- {key:'곡식|사람|채집',needs:['곡식','사람','채집'],result:'식량',interval:6000,gathering:true},
+ {key:'곡식|사람|채집',needs:['곡식','사람','채집'],result:'식량',interval:6000,gathering:true,grain:true},
  {key:'과일나무|사람|채집',needs:['과일나무','사람','채집'],result:'과일',interval:6000,fruitTree:true}
 ];
 const groups=new Map();
@@ -82,7 +82,7 @@ function updateGold(){goldEl.textContent=gold}
 function worldTransform(){world.style.transform='translate('+panX+'px,'+panY+'px) scale('+scale+')'}
 function addCard(name,x,y,opts={}){
  const def=catalog.find(c=>c.name===name)||derivedDefinitions[name]||{name,kind:'resource',emoji:'✨',value:1};
- const c={id:nextId++,name,kind:def.kind,emoji:def.emoji,x,y,z:++z,remaining:opts.remaining??(['나무','채집'].includes(name)?5:null),...(def.kind==='person'?{health:10}:{}),...opts};
+ const c={id:nextId++,name,kind:def.kind,emoji:def.emoji,x,y,z:++z,remaining:opts.remaining??(['나무','돌','곡식','채집'].includes(name)?5:null),...(def.kind==='person'?{health:10}:{}),...opts};
  const el=document.createElement('div');el.className='card';el.dataset.id=c.id;el.innerHTML='<div class="emoji"></div><div class="name"></div><div class="kind"></div><div class="foot"></div>';
  el.querySelector('.emoji').textContent=c.emoji;el.querySelector('.name').textContent=c.name;
  el.querySelector('.kind').textContent=c.kind==='person'?'사람 카드':c.kind==='action'?'행동 카드':'자원 카드';
@@ -330,14 +330,12 @@ function detectRecipes(){
     clearTimeout(group.timer);group.progress?.remove();groups.delete(signature);return;
    }
    if(group.person&&group.person.health<=0){group.timer=null;updateOneRecipeProgress(group);return;}
-   const consumable=recipe.consume||(recipe.wood?'나무':recipe.gathering&&!recipe.fruitTree?'채집':null);
+   const consumables=recipe.consume?[recipe.consume]:recipe.wood?['나무']:recipe.stone?['돌']:recipe.gathering&&!recipe.fruitTree?['채집',...(recipe.grain?['곡식']:[])]:[];
    const oneTimeResource=recipe.consume?chosen.find(c=>c.name===recipe.consume):null;
    if(recipe.consume&&!oneTimeResource){group.progress?.remove();groups.delete(signature);return;}
-   if(consumable&&!recipe.consume){
-    const resource=chosen.find(c=>c.name===consumable);
-    if(!resource||resource.remaining<=0){group.progress?.remove();groups.delete(signature);return;}
-    resource.remaining--;renderCard(resource);
-   }
+   const consumedCards=consumables.map(name=>chosen.find(c=>c.name===name));
+   if(consumedCards.some(resource=>!resource||resource.remaining<=0)){group.progress?.remove();groups.delete(signature);return;}
+   consumedCards.forEach(resource=>{resource.remaining--;renderCard(resource);});
    const minX=Math.min(...chosen.map(c=>c.x)),maxX=Math.max(...chosen.map(c=>c.x)),maxY=Math.max(...chosen.map(c=>c.y));
    const outputX=(minX+maxX+126)/2-63,connectorTop=maxY+164,connectorHeight=34,outputY=connectorTop+connectorHeight+group.produced*57;
    const output=addCard(recipe.result,outputX,outputY,{remaining:null,output:true});
@@ -370,8 +368,9 @@ function detectRecipes(){
      say('과일나무의 열매를 모두 수확해 나무로 변했습니다.');return;
     }
    }
-   if(consumable&&chosen.find(c=>c.name===consumable).remaining===0){
-    const exhausted=chosen.find(c=>c.name===consumable);exhausted.el.remove();cards.splice(cards.indexOf(exhausted),1);group.progress?.remove();groups.delete(signature);say(consumable+' 카드 5회 사용 · 카드 소멸');return;
+   const exhausted=consumedCards.find(resource=>resource.remaining===0);
+   if(exhausted){
+    exhausted.el.remove();cards.splice(cards.indexOf(exhausted),1);group.progress?.remove();groups.delete(signature);say(exhausted.name+' 카드 5회 사용 · 카드 소멸');return;
    }
    group.startedAt=performance.now();updateOneRecipeProgress(group);
    if(!group.person||group.person.health>0){
