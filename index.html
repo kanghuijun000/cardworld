@@ -151,7 +151,7 @@ function recipeIsExactStack(chosen){
  while(queue.length){
   const current=queue.shift();
   for(const card of cards){
-   if(card.output)continue;
+   if(card.output&&!chosen.includes(card))continue;
    if(!component.has(card)&&cardsAreAdjacent(current,card)){
     component.add(card);queue.push(card);
    }
