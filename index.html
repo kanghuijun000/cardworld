@@ -82,24 +82,63 @@ function addCard(name,x,y,opts={}){
 }
 function renderCard(c){c.el.style.left=c.x+'px';c.el.style.top=c.y+'px';c.el.style.zIndex=c.z;c.el.querySelector('.foot').textContent=c.remaining===null?'조합 공간':c.remaining>0?'남은 생산 '+c.remaining+'회':'소진';c.el.classList.toggle('selected',selected===c.id)}
 function bringFront(c){c.z=++z;renderCard(c)}
+function getConnectedStackCards(startCard){
+ const component=new Set([startCard]),queue=[startCard];
+ while(queue.length){
+  const current=queue.shift();
+  for(const card of cards){
+   if(card.output||component.has(card))continue;
+   if(cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}
+  }
+ }
+ return [...component];
+}
 function bindCard(c){
- let timer=null,press=null,dragging=false,moved=false;
+ let timer=null,press=null,dragging=false,moved=false,dragGroup=[],dragOrigins=[];
  c.el.addEventListener('pointerdown',e=>{
   if(e.button!==undefined&&e.button!==0)return;
-  e.stopPropagation();press={x:e.clientX,y:e.clientY,px:c.x,py:c.y,id:e.pointerId};dragging=false;moved=false;
-  timer=setTimeout(()=>{dragging=true;selected=c.id;c.el.classList.add('dragging');bringFront(c);c.el.setPointerCapture?.(e.pointerId);renderCard(c);},380);
+  e.stopPropagation();press={x:e.clientX,y:e.clientY,px:c.x,py:c.y,id:e.pointerId};dragging=false;moved=false;dragGroup=[];dragOrigins=[];
+  timer=setTimeout(()=>{
+   dragging=true;selected=c.id;
+   const connected=getConnectedStackCards(c);
+   dragGroup=connected.filter(card=>card.z>=c.z).sort((a,b)=>a.z-b.z);
+   if(!dragGroup.includes(c))dragGroup.unshift(c);
+   dragOrigins=dragGroup.map(card=>({card,x:card.x,y:card.y}));
+   dragGroup.forEach(card=>card.el.classList.add('dragging'));
+   dragGroup.forEach(card=>{card.z=++z;renderCard(card);});
+   c.el.setPointerCapture?.(e.pointerId);
+   renderAll();
+  },380);
  });
  c.el.addEventListener('pointermove',e=>{
   if(!press||press.id!==e.pointerId)return;
   if(!dragging&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>9){clearTimeout(timer);timer=null;}
-  if(dragging){moved=true;c.x=press.px+(e.clientX-press.x)/scale;c.y=press.py+(e.clientY-press.y)/scale;renderCard(c);stopInvalidGroups();checkSell(e.clientX,e.clientY);}
+  if(dragging){
+   moved=true;
+   const dx=(e.clientX-press.x)/scale,dy=(e.clientY-press.y)/scale;
+   dragOrigins.forEach(origin=>{origin.card.x=origin.x+dx;origin.card.y=origin.y+dy;renderCard(origin.card);});
+   stopInvalidGroups();checkSell(e.clientX,e.clientY);
+  }
  });
  const end=e=>{
   if(!press||press.id!==e.pointerId)return;
   clearTimeout(timer);timer=null;
-  if(dragging){const sold=sellHit(e.clientX,e.clientY);c.el.classList.remove('dragging');if(sold)sellCard(c);else{snapCard(c);renderCard(c);detectRecipes();}}
-  else if(!moved){selected=c.id;renderAll();say('카드를 이동하려면 잠시 길게 눌러 주세요.');}
-  press=null;dragging=false;sell.classList.remove('over');
+  if(dragging){
+   const sold=sellHit(e.clientX,e.clientY);
+   dragGroup.forEach(card=>card.el.classList.remove('dragging'));
+   if(sold)sellCard(c);
+   else{
+    const beforeX=c.x,beforeY=c.y;
+    snapCard(c);
+    const snapDx=c.x-beforeX,snapDy=c.y-beforeY;
+    if(snapDx||snapDy){
+     dragGroup.forEach(card=>{if(card!==c){card.x+=snapDx;card.y+=snapDy;}});
+    }
+    dragGroup.forEach(renderCard);
+    stopInvalidGroups();detectRecipes();
+   }
+  }else if(!moved){selected=c.id;renderAll();say('카드를 이동하려면 잠시 길게 눌러 주세요.');}
+  press=null;dragging=false;dragGroup=[];dragOrigins=[];sell.classList.remove('over');
  };
  c.el.addEventListener('pointerup',end);c.el.addEventListener('pointercancel',end);
 }
