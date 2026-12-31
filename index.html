@@ -34,7 +34,7 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 .tabs button{background:#27332c;color:#b9c6bb}.tabs button.active{background:#607d66;color:#fff;border-color:#88a68e;font-weight:800}
 #shopContent{padding:12px;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:9px}
 .shop-card{background:#2a382f;border:1px solid #46594b;border-radius:12px;padding:10px;min-height:132px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
-.shop-card .emoji{font-size:30px}.shop-card strong{font-size:14px}.shop-card small{color:#b7c5b9}.shop-card button{width:100%;margin-top:auto;padding:7px 5px;font-size:12px}
+.shop-card .description{display:none;color:#d4e0d5;font-size:12px;line-height:1.55;flex:1;align-content:center;padding:5px 2px}.shop-card.show-description .emoji,.shop-card.show-description small,.shop-card.show-description button{display:none}.shop-card.show-description .description{display:block}.shop-card{cursor:pointer}.shop-card .emoji{font-size:30px}.shop-card strong{font-size:14px}.shop-card small{color:#b7c5b9}.shop-card button{width:100%;margin-top:auto;padding:7px 5px;font-size:12px}
 .note{grid-column:1/-1;color:#9eafa3;font-size:11px;line-height:1.5;padding:3px}
 #toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-12px);background:#26372c;border:1px solid #68806d;padding:10px 15px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s;z-index:10;white-space:nowrap;font-size:13px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -389,11 +389,27 @@ function drawShop(){
  content.innerHTML='';
  const items=catalog.filter(c=>tab==='resources'?(c.kind==='resource'||c.kind==='person'):c.kind==='action');
  const note=document.createElement('div');note.className='note';note.textContent=(tab==='resources'?'자원 카드와 사람 카드를 골드로 구매합니다.':'행동 카드를 골드로 구매합니다.')+' 자원은 구매가보다 낮은 가격에 판매되며, 희소성과 생산 가치를 반영했습니다.';content.appendChild(note);
+ const descriptions={
+  '나무':'사람과 조합하면 목재를 생산합니다. 5회 생산하면 소멸합니다.',
+  '과일':'판매하거나 다른 조합의 재료로 사용할 수 있는 과일입니다.',
+  '돌':'사람과 조합하면 7초마다 석재를 생산합니다. 5회 채굴하면 소멸합니다.',
+  '곡식':'사람 및 채집과 조합하면 6초마다 식량을 생산합니다. 5회 수확하면 소멸합니다.',
+  '목재':'사람과 조합하면 막대기를 제작할 수 있습니다.',
+  '식량':'사람 카드에 사용하면 체력을 회복시킵니다.',
+  '과일나무':'사람과 채집을 조합하면 6초마다 과일을 생산합니다. 10회 수확하면 나무가 됩니다.',
+  '사람':'자원 생산과 다양한 조합에 필요한 기본 카드입니다. 작업할 때 체력을 소모합니다.',
+  '채집':'사람과 곡식을 조합해 식량을 얻거나, 과일나무에서 과일을 수확합니다.',
+  '제작':'막대기와 석재를 조합해 도끼를 제작하는 데 사용합니다.',
+  '농사':'사람 또는 농사꾼과 과일을 조합해 과일나무를 만듭니다.',
+  '숙련':'사람 및 농사와 조합해 농사꾼을 만드는 데 사용합니다.'
+ };
  items.forEach(item=>{
   const box=document.createElement('div');box.className='shop-card';
-  box.innerHTML='<div class="emoji"></div><strong></strong><small></small><button></button>';
+  box.innerHTML='<div class="emoji"></div><strong></strong><small></small><div class="description"></div><button></button>';
   box.querySelector('.emoji').textContent=item.emoji;box.querySelector('strong').textContent=item.name;
   box.querySelector('small').textContent=item.kind==='resource'?'판매 가치 '+item.value+' G':'구매 카드';
+  box.querySelector('.description').textContent=descriptions[item.name]||'게임에서 다양한 조합에 사용할 수 있는 카드입니다.';
+  box.addEventListener('click',e=>{if(e.target.closest('button'))return;box.classList.toggle('show-description');});
   const btn=box.querySelector('button');btn.textContent='구매 · '+item.price+' G';btn.disabled=gold<item.price;
   btn.addEventListener('click',()=>{if(gold<item.price){say('골드가 부족합니다.');return;}gold-=item.price;updateGold();const rect=workspace.getBoundingClientRect();const x=(rect.width/2-panX)/scale+(Math.random()*80-40),y=(rect.height/2-panY)/scale+(Math.random()*80-40);addCard(item.name,x,y);drawShop();say(item.name+' 카드 구매 완료');});
   content.appendChild(box);
