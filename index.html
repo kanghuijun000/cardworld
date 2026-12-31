@@ -116,7 +116,7 @@ function bindCard(c){
    const previewPrice=c.kind==='resource'?((catalog.find(v=>v.name===c.name)||derivedDefinitions[c.name])?.value??1)+' G':'판매 불가';
    const price=document.createElement('div');price.className='sell-preview-price';price.textContent='판매 가격 · '+previewPrice;dragPreview.appendChild(price);
    const cardRect=c.el.getBoundingClientRect();previewOffset={x:e.clientX-cardRect.left,y:e.clientY-cardRect.top};
-   dragPreview.style.width=cardRect.width+'px';dragPreview.style.height=cardRect.height+'px';dragPreview.style.left=cardRect.left+'px';dragPreview.style.top=cardRect.top+'px';document.body.appendChild(dragPreview);c.el.style.visibility='hidden';
+   dragPreview.style.width=c.el.offsetWidth+'px';dragPreview.style.height=c.el.offsetHeight+'px';dragPreview.style.transform='scale('+scale+')';dragPreview.style.transformOrigin='top left';dragPreview.style.left=cardRect.left+'px';dragPreview.style.top=cardRect.top+'px';document.body.appendChild(dragPreview);c.el.style.visibility='hidden';
    dragGroup.forEach(card=>card.el.classList.add('dragging'));
    dragGroup.forEach(card=>{card.z=++z;renderCard(card);});
    c.el.setPointerCapture?.(e.pointerId);
