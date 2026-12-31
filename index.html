@@ -122,6 +122,11 @@ function snapCard(card){
  card.x=best.x;card.y=endY+overlap;
  setTimeout(()=>{if(card.el)card.el.style.transition='';},190);
 }
+function cardsAreAdjacent(a,b){
+ const upper=a.y<=b.y?a:b,lower=upper===a?b:a;
+ const dx=Math.abs(upper.x-lower.x),dy=lower.y-upper.y;
+ return dx<=52&&dy>=55&&dy<=150;
+}
 function recipeIsConnected(chosen){
  const sorted=[...chosen].sort((a,b)=>a.y-b.y);
  return sorted.every((c,i)=>{
@@ -130,9 +135,22 @@ function recipeIsConnected(chosen){
   return dx<=52&&dy>=55&&dy<=150;
  });
 }
+function recipeIsExactStack(chosen){
+ if(!recipeIsConnected(chosen))return false;
+ const component=new Set([chosen[0]]),queue=[chosen[0]];
+ while(queue.length){
+  const current=queue.shift();
+  for(const card of cards){
+   if(!component.has(card)&&cardsAreAdjacent(current,card)){
+    component.add(card);queue.push(card);
+   }
+  }
+ }
+ return component.size===chosen.length&&chosen.every(card=>component.has(card));
+}
 function stopInvalidGroups(){
  for(const [signature,group] of groups){
-  if(!group.chosen.every(c=>cards.includes(c))||!recipeIsConnected(group.chosen)){
+  if(!group.chosen.every(c=>cards.includes(c))||!recipeIsExactStack(group.chosen)){
    clearTimeout(group.timer);group.progress?.remove();groups.delete(signature);
   }
  }
@@ -163,7 +181,7 @@ function detectRecipes(){
   const matches=cards.filter(c=>recipe.needs.includes(c.name));
   if(!recipe.needs.every(n=>matches.some(c=>c.name===n)))continue;
   const chosen=recipe.needs.map(n=>matches.find(c=>c.name===n));
-  if(!recipeIsConnected(chosen))continue;
+  if(!recipeIsExactStack(chosen))continue;
   const signature=recipe.key;if(groups.has(signature))continue;
   const group={recipe,chosen,produced:0,timer:null,startedAt:performance.now()};groups.set(signature,group);
   createRecipeProgress(group);
