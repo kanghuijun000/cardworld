@@ -45,7 +45,7 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 const workspace=document.getElementById('workspace'),world=document.getElementById('world'),shop=document.getElementById('shop'),content=document.getElementById('shopContent'),goldEl=document.getElementById('gold'),sell=document.getElementById('sell'),toastEl=document.getElementById('toast');
 let gold=100,tab='resources',panX=-4700,panY=-4750,scale=1,z=1,nextId=1,selected=null,toastTimer;
 const cards=[];
-const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},도끼:{kind:'resource',emoji:'🪓',value:45}};
+const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},도끼:{kind:'resource',emoji:'🪓',value:45},농사꾼:{kind:'person',emoji:'🧑‍🌾'}};
 const catalog=[
  {name:'나무',kind:'resource',emoji:'🪵',price:150,value:70},
  {name:'과일',kind:'resource',emoji:'🍎',price:24,value:10},
@@ -57,10 +57,12 @@ const catalog=[
  {name:'사람',kind:'person',emoji:'🧑‍🌾',price:65},
  {name:'채집',kind:'action',emoji:'🌿',price:40},
  {name:'제작',kind:'action',emoji:'🔨',price:50},
- {name:'농사',kind:'action',emoji:'🌱',price:55}
+ {name:'농사',kind:'action',emoji:'🌱',price:55},
+ {name:'숙련',kind:'action',emoji:'📚',price:50}
 ];
 const recipes=[
- {key:'과일|농사|사람',needs:['사람','과일','농사'],result:'과일나무',merge:true,interval:30000},
+ {key:'농사|사람|숙련',needs:['사람','숙련','농사'],result:'농사꾼',merge:true},
+ {key:'과일|농사|농사꾼',needs:['농사꾼','과일','농사'],result:'과일나무',merge:true,interval:10000},
  {key:'나무|사람',needs:['나무','사람'],result:'목재',interval:5000,wood:true},
  {key:'돌|사람',needs:['돌','사람'],result:'석재',interval:7000},
  {key:'목재|사람',needs:['목재','사람'],result:'막대기',interval:3000,consume:'목재'},
@@ -261,7 +263,7 @@ function detectRecipes(){
     const y=chosen.reduce((sum,c)=>sum+c.y,0)/chosen.length;
     const group={recipe,chosen,person:null,produced:0,timer:null,startedAt:performance.now()};
     groups.set(signature,group);createRecipeProgress(group);
-    say(recipe.result+' 제작 시작 · 30초');
+    say(recipe.result+' 제작 시작 · '+(recipe.interval/1000)+'초');
     group.timer=setTimeout(()=>{
      if(!groups.has(signature))return;
      if(!group.chosen.every(c=>cards.includes(c))||!recipeIsExactStack(group.chosen)){
@@ -270,7 +272,7 @@ function detectRecipes(){
      for(const c of chosen){c.el.remove();cards.splice(cards.indexOf(c),1);}
      group.progress?.remove();groups.delete(signature);stopInvalidGroups();
      addCard(recipe.result,x,y,{remaining:10});
-     say('농사 완료! 과일나무 카드가 만들어졌습니다.');
+     say(recipe.result+' 카드 완성!');
     },recipe.interval);
     continue;
    }
