@@ -41,7 +41,7 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 @media(max-width:600px){:root{--card-w:112px;--card-h:148px}header{padding:8px;gap:7px}#sell{gap:8px;padding:8px}#sell span{font-size:12px}.gold{font-size:15px;padding:6px 2px}.card .emoji{font-size:32px}}
 </style></head>
 <body><div id="app">
-<header><div id="sell" aria-label="판매 칸">🪙 <span>자원 카드 판매</span></div><div class="gold">◈ <span id="gold">100</span> G</div></header>
+<header><div id="sell" aria-label="판매 칸">🪙 <span>판매</span></div><div class="gold">◈ <span id="gold">100</span> G</div></header>
 <main id="workspace" aria-label="무한 카드 조합 공간"><div id="world"></div><button id="toggleShop">상점 열기　›</button><aside id="shop"><div class="shop-head"><span>카드 상점</span><button id="closeShop">닫기 ✕</button></div><div class="tabs"><button class="active" data-tab="resources">자원 · 사람</button><button data-tab="actions">행동 카드</button></div><div id="shopContent"></div></aside><div id="toast"></div></main>
 </div>
 <script>
@@ -50,7 +50,7 @@ const workspace=document.getElementById('workspace'),world=document.getElementBy
 let gold=100,tab='resources',panX=-4700,panY=-4750,scale=1,z=1,nextId=1,selected=null,toastTimer;
 const cards=[];
 const maxRemainingByName={나무:5,돌:5,곡식:5,채집:7,과일나무:10,도끼:30};
-const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},도끼:{kind:'resource',emoji:'🪓',value:45},씨앗:{kind:'resource',emoji:'🌱',value:7},농사꾼:{kind:'person',emoji:'🧑‍🌾'}};
+const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},도끼:{kind:'resource',emoji:'🪓',value:45},씨앗:{kind:'resource',emoji:'🌱',value:7},농사꾼:{kind:'person',emoji:'🧑‍🌾',value:65}};
 const catalog=[
  {name:'나무',kind:'resource',emoji:'🪵',price:120,value:70},
  {name:'과일',kind:'resource',emoji:'🍎',price:24,value:10},
@@ -59,7 +59,7 @@ const catalog=[
  {name:'목재',kind:'resource',emoji:'🪚',price:28,value:13},
  {name:'식량',kind:'resource',emoji:'🍞',price:36,value:16},
  {name:'과일나무',kind:'resource',emoji:'🌳',price:190,value:95},
- {name:'사람',kind:'person',emoji:'🧑‍🌾',price:65},
+ {name:'사람',kind:'person',emoji:'🧑‍🌾',price:65,value:35},
  {name:'채집',kind:'action',emoji:'🌿',price:40},
  {name:'제작',kind:'action',emoji:'🔨',price:50},
  {name:'농사',kind:'action',emoji:'🌱',price:55},
@@ -116,7 +116,7 @@ function bindCard(c){
    if(!dragGroup.includes(c))dragGroup.unshift(c);
    dragOrigins=dragGroup.map(card=>({card,x:card.x,y:card.y}));
    dragPreview=c.el.cloneNode(true);dragPreview.id='dragPreview';
-   const previewPrice=c.kind==='resource'?((catalog.find(v=>v.name===c.name)||derivedDefinitions[c.name])?.value??1)+' G':'판매 불가';
+   const previewPrice=cardSellValue(c)>0?cardSellValue(c)+' G':'판매 불가';
    const price=document.createElement('div');price.className='sell-preview-price';price.textContent='판매 가격 · '+previewPrice;dragPreview.appendChild(price);
    const cardRect=c.el.getBoundingClientRect();previewOffset={x:e.clientX-cardRect.left,y:e.clientY-cardRect.top};
    dragPreview.style.width=c.el.offsetWidth+'px';dragPreview.style.height=c.el.offsetHeight+'px';dragPreview.style.transform='scale('+scale+')';dragPreview.style.transformOrigin='top left';dragPreview.style.left=cardRect.left+'px';dragPreview.style.top=cardRect.top+'px';document.body.appendChild(dragPreview);c.el.style.visibility='hidden';
@@ -133,8 +133,8 @@ function bindCard(c){
    moved=true;
    const dx=(e.clientX-press.x)/scale,dy=(e.clientY-press.y)/scale;
    dragOrigins.forEach(origin=>{origin.card.x=origin.x+dx;origin.card.y=origin.y+dy;renderCard(origin.card);});
-   if(dragPreview){dragPreview.style.left=(e.clientX-previewOffset.x)+'px';dragPreview.style.top=(e.clientY-previewOffset.y)+'px';dragPreview.classList.toggle('over-sell',sellHit(e.clientX,e.clientY));}
-   stopInvalidGroups();checkSell(e.clientX,e.clientY);
+   if(dragPreview){dragPreview.style.left=(e.clientX-previewOffset.x)+'px';dragPreview.style.top=(e.clientY-previewOffset.y)+'px';const over=sellHit(e.clientX,e.clientY);dragPreview.classList.toggle('over-sell',over);const total=dragGroup.reduce((sum,card)=>sum+cardSellValue(card),0);dragPreview.querySelector('.sell-preview-price').textContent=total>0?'총 '+total+' G':'판매 불가';}
+   stopInvalidGroups();checkSell(e.clientX,e.clientY,dragGroup);
   }
  });
  const end=e=>{
@@ -144,8 +144,9 @@ function bindCard(c){
    const sold=sellHit(e.clientX,e.clientY);
    if(dragPreview){dragPreview.remove();dragPreview=null;}c.el.style.visibility='';
    dragGroup.forEach(card=>card.el.classList.remove('dragging'));
-   if(tryFeedPerson(c)){}
-   else if(sold)sellCard(c);
+   if(sold)sellCard(dragGroup);
+   else if(dragGroup.length===1&&tryFeedPerson(c)){}
+   
    else{
     const beforeX=c.x,beforeY=c.y;
     snapCard(c);
@@ -157,7 +158,7 @@ function bindCard(c){
     stopInvalidGroups();detectRecipes();
    }
   }else if(!moved){selected=c.id;renderAll();say('카드를 이동하려면 잠시 길게 눌러 주세요.');}
-  press=null;dragging=false;dragGroup=[];dragOrigins=[];sell.classList.remove('over');
+  press=null;dragging=false;dragGroup=[];dragOrigins=[];sell.classList.remove('over');sell.querySelector('span').textContent='판매';
  };
  c.el.addEventListener('pointerup',end);c.el.addEventListener('pointercancel',end);
 }
@@ -181,8 +182,8 @@ function tryFeedPerson(food){
  return true;
 }
 function sellHit(x,y){const r=sell.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom}
-function checkSell(x,y){sell.classList.toggle('over',sellHit(x,y))}
-function sellCard(c){if(c.kind!=='resource'){say('자원 카드만 판매할 수 있어요.');renderCard(c);return;}const def=catalog.find(v=>v.name===c.name)||derivedDefinitions[c.name];const baseValue=def?.value??1;const value=Number.isFinite(c.remaining)&&Number.isFinite(c.maxRemaining)&&c.maxRemaining>0?Math.round(baseValue*Math.max(0,c.remaining)/c.maxRemaining):baseValue;gold+=value;updateGold();drawShop();c.el.remove();cards.splice(cards.indexOf(c),1);stopInvalidGroups();say(c.name+' 판매 완료 · +'+value+' G');}
+function checkSell(x,y,group=[]){const over=sellHit(x,y);sell.classList.toggle('over',over);sell.querySelector('span').textContent=over?(()=>{const total=group.reduce((sum,card)=>sum+cardSellValue(card),0);return total>0?'총 '+total+' G':'판매 불가';})():'판매'}
+function cardSellValue(c){if(c.kind==='action')return 0;if(c.kind==='person')return c.name==='농사꾼'?65:c.name==='사람'?35:0;if(c.kind!=='resource')return 0;const def=catalog.find(v=>v.name===c.name)||derivedDefinitions[c.name];const baseValue=def?.value??0;return Number.isFinite(c.remaining)&&Number.isFinite(c.maxRemaining)&&c.maxRemaining>0?Math.round(baseValue*Math.max(0,c.remaining)/c.maxRemaining):baseValue;}\nfunction sellCard(group){const targets=[...new Set(group)].filter(c=>cards.includes(c)&&cardSellValue(c)>0);if(!targets.length){say('판매할 수 있는 카드가 없습니다.');group.forEach(renderCard);return;}const total=targets.reduce((sum,c)=>sum+cardSellValue(c),0);targets.forEach(c=>{c.el.remove();cards.splice(cards.indexOf(c),1);});gold+=total;updateGold();drawShop();stopInvalidGroups();detectRecipes();say(targets.length+'장 판매 완료 · +'+total+' G');}
 function snapCard(card){
  const overlap=Math.round(164*.35),threshold=78;
  let best=null,bestDistance=Infinity;
