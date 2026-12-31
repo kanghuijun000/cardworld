@@ -62,7 +62,7 @@ const catalog=[
 ];
 const recipes=[
  {key:'농사|사람|숙련',needs:['사람','숙련','농사'],result:'농사꾼',merge:true},
- {key:'과일|농사|농사꾼',needs:['농사꾼','과일','농사'],result:'과일나무',merge:true,interval:10000},
+ {key:'과일|농사|농사꾼',needs:['농사꾼','과일','농사'],result:'과일나무',merge:true,interval:10000,healthCost:2},
  {key:'나무|사람',needs:['나무','사람'],result:'목재',interval:5000,wood:true},
  {key:'돌|사람',needs:['돌','사람'],result:'석재',interval:7000},
  {key:'목재|사람',needs:['목재','사람'],result:'막대기',interval:3000,consume:'목재'},
@@ -161,6 +161,7 @@ function tryFeedPerson(food){
    updateOneRecipeProgress(group);
   }
  }
+ detectRecipes();
  say('식량을 먹어 체력이 완전히 회복됐습니다!');
  return true;
 }
@@ -261,19 +262,26 @@ function detectRecipes(){
     if(groups.has(signature))continue;
     const x=chosen.reduce((sum,c)=>sum+c.x,0)/chosen.length;
     const y=chosen.reduce((sum,c)=>sum+c.y,0)/chosen.length;
-    const group={recipe,chosen,person:null,produced:0,timer:null,startedAt:performance.now()};
+    const person=chosen.find(c=>c.kind==='person')||null;
+    if(person&&person.health<=0){say('체력이 없어 농사를 지을 수 없습니다.');continue;}
+    const group={recipe,chosen,person,produced:0,timer:null,startedAt:performance.now()};
     groups.set(signature,group);createRecipeProgress(group);
-    say(recipe.result+' 제작 시작 · '+(recipe.interval/1000)+'초');
+    const workInterval=person&&person.health<4?recipe.interval*2:recipe.interval;
+    say(recipe.result+' 제작 시작 · '+(workInterval/1000)+'초');
     group.timer=setTimeout(()=>{
      if(!groups.has(signature))return;
      if(!group.chosen.every(c=>cards.includes(c))||!recipeIsExactStack(group.chosen)){
       group.progress?.remove();groups.delete(signature);return;
      }
+     if(person&&person.health<=0){
+      group.progress?.remove();groups.delete(signature);say('체력이 없어 농사가 중단됐습니다.');return;
+     }
+     if(person&&recipe.healthCost){person.health=Math.max(0,person.health-recipe.healthCost);renderCard(person);}
      for(const c of chosen){c.el.remove();cards.splice(cards.indexOf(c),1);}
      group.progress?.remove();groups.delete(signature);stopInvalidGroups();
      addCard(recipe.result,x,y,{remaining:10});
-     say(recipe.result+' 카드 완성!');
-    },recipe.interval);
+     say(recipe.result+' 카드 완성! 체력 -'+(recipe.healthCost||0));
+    },workInterval);
     continue;
    }
    const x=chosen.reduce((sum,c)=>sum+c.x,0)/chosen.length;
