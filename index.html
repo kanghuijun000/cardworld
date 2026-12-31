@@ -67,6 +67,8 @@ const catalog=[
 ];
 const recipes=[
  {key:'농사|사람|숙련',needs:['사람','숙련','농사'],result:'농사꾼',merge:true},
+ {key:'농사|사람|씨앗',needs:['사람','씨앗','농사'],result:'곡식',merge:true,planting:true,interval:30000,healthCost:2,minYield:0,maxYield:3},
+ {key:'농사|농사꾼|씨앗',needs:['농사꾼','씨앗','농사'],result:'곡식',merge:true,planting:true,interval:15000,healthCost:1,minYield:3,maxYield:3},
  {key:'과일|농사|사람',needs:['사람','과일','농사'],result:'과일나무',merge:true,interval:30000,healthCost:2},
  {key:'과일|농사|농사꾼',needs:['농사꾼','과일','농사'],result:'과일나무',merge:true,interval:10000,healthCost:1},
  {key:'나무|사람',needs:['나무','사람'],result:'목재',interval:5000,wood:true},
@@ -306,6 +308,16 @@ function detectRecipes(){
       removeGroupVisuals(group);groups.delete(signature);say('체력이 없어 농사가 중단됐습니다.');return;
      }
      if(person&&recipe.healthCost){person.health=Math.max(0,person.health-recipe.healthCost);renderCard(person);}
+     if(recipe.planting){
+      const seedCard=chosen.find(c=>c.name==='씨앗');
+      if(seedCard){seedCard.el.remove();cards.splice(cards.indexOf(seedCard),1);}
+      removeGroupVisuals(group);groups.delete(signature);stopInvalidGroups();
+      const yieldCount=recipe.minYield===recipe.maxYield?recipe.minYield:Math.floor(Math.random()*(recipe.maxYield-recipe.minYield+1))+recipe.minYield;
+      for(let i=0;i<yieldCount;i++)addCard('곡식',x+(i-(yieldCount-1)/2)*150,y,{remaining:5});
+      say('재배 완료 · 곡식 '+yieldCount+'개 · 체력 -'+(recipe.healthCost||0));
+      detectRecipes();
+      return;
+     }
      for(const c of chosen){c.el.remove();cards.splice(cards.indexOf(c),1);}
      removeGroupVisuals(group);groups.delete(signature);stopInvalidGroups();
      addCard(recipe.result,x,y,{remaining:10});
