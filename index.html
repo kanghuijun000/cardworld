@@ -257,11 +257,13 @@ function zoomAt(next,cx,cy){const r=workspace.getBoundingClientRect(),x=cx-r.lef
 workspace.addEventListener('wheel',e=>{e.preventDefault();zoomAt(scale*(e.deltaY<0?1.1:.9),e.clientX,e.clientY)},{passive:false});
 function seed(name,x,y){addCard(name,x,y)}
 const startCenterX=5000,startY=4930;
-seed('사람',startCenterX-150,startY);
-seed('나무',startCenterX,startY);
-seed('곡식',startCenterX+150,startY);
 function centerStartingView(){
  const rect=workspace.getBoundingClientRect();
+ const cardWidth=window.matchMedia('(max-width:600px)').matches?112:126;
+ const gap=Math.max(8,(rect.width-cardWidth*3)/2);
+ const step=cardWidth+gap;
+ const start=cards.length===0;
+ if(start){seed('사람',startCenterX-step,startY);seed('나무',startCenterX,startY);seed('곡식',startCenterX+step,startY);}
  panX=rect.width/2-startCenterX;
  panY=rect.height/2-startY;
  worldTransform();
