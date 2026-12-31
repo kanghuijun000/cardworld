@@ -60,7 +60,8 @@ const catalog=[
 const recipes=[
  {key:'과일|나무',needs:['과일','나무'],result:'과일나무',merge:true},
  {key:'나무|사람',needs:['나무','사람'],result:'목재',interval:5000,wood:true},
- {key:'곡식|사람|채집',needs:['곡식','사람','채집'],result:'식량',interval:6000,gathering:true}
+ {key:'곡식|사람|채집',needs:['곡식','사람','채집'],result:'식량',interval:6000,gathering:true},
+ {key:'과일나무|사람|채집',needs:['과일나무','사람','채집'],result:'과일',interval:6000,fruitTree:true}
 ];
 const groups=new Map();
 function say(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.classList.remove('show'),1900)}
@@ -192,7 +193,7 @@ function detectRecipes(){
    const y=chosen.reduce((sum,c)=>sum+c.y,0)/chosen.length;
    for(const c of chosen){c.el.remove();cards.splice(cards.indexOf(c),1);}
    stopInvalidGroups();
-   addCard(recipe.result,x,y,{remaining:null});
+   addCard(recipe.result,x,y,{remaining:recipe.result==='과일나무'?10:null});
    say(recipe.result+' 카드 완성!');
    continue;
   }
@@ -205,7 +206,7 @@ function detectRecipes(){
    if(!group.chosen.every(c=>cards.includes(c))||!recipeIsExactStack(group.chosen)){
     clearTimeout(group.timer);group.progress?.remove();groups.delete(signature);return;
    }
-   const consumable=recipe.wood?'나무':recipe.gathering?'채집':null;
+   const consumable=recipe.wood?'나무':recipe.gathering&&!recipe.fruitTree?'채집':null;
    if(consumable){
     const resource=chosen.find(c=>c.name===consumable);
     if(!resource||resource.remaining<=0){group.progress?.remove();groups.delete(signature);return;}
@@ -218,6 +219,18 @@ function detectRecipes(){
    connector.style.left=(outputX+62)+'px';connector.style.top=connectorTop+'px';
    connector.style.height=connectorHeight+'px';connector.style.zIndex=String(output.z-1);world.appendChild(connector);
    group.produced++;
+   if(recipe.fruitTree){
+    const fruitTree=chosen.find(c=>c.name==='과일나무');
+    if(!fruitTree||fruitTree.remaining<=0){group.progress?.remove();groups.delete(signature);return;}
+    fruitTree.remaining--;renderCard(fruitTree);
+    if(fruitTree.remaining===0){
+     fruitTree.name='나무';fruitTree.emoji='🪵';fruitTree.remaining=5;
+     fruitTree.el.querySelector('.name').textContent=fruitTree.name;
+     fruitTree.el.querySelector('.emoji').textContent=fruitTree.emoji;
+     renderCard(fruitTree);group.progress?.remove();groups.delete(signature);
+     say('과일나무의 열매를 모두 수확해 나무로 변했습니다.');return;
+    }
+   }
    if(consumable&&chosen.find(c=>c.name===consumable).remaining===0){
     const exhausted=chosen.find(c=>c.name===consumable);exhausted.el.remove();cards.splice(cards.indexOf(exhausted),1);group.progress?.remove();groups.delete(signature);say(consumable+' 카드 5회 사용 · 카드 소멸');return;
    }
