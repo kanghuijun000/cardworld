@@ -331,7 +331,7 @@ function detectRecipes(){
     clearTimeout(group.timer);removeGroupVisuals(group);groups.delete(signature);return;
    }
    if(group.person&&group.person.health<=0){group.timer=null;updateOneRecipeProgress(group);return;}
-   const consumables=recipe.consume?[recipe.consume]:recipe.wood?['나무']:recipe.stone?['돌']:recipe.gathering&&!recipe.fruitTree?['채집',...(recipe.grain?['곡식']:[])]:[];
+   const consumables=recipe.consume?[]:recipe.wood?['나무']:recipe.stone?['돌']:recipe.gathering&&!recipe.fruitTree?['채집',...(recipe.grain?['곡식']:[])]:[];
    const oneTimeResource=recipe.consume?chosen.find(c=>c.name===recipe.consume):null;
    if(recipe.consume&&!oneTimeResource){removeGroupVisuals(group);groups.delete(signature);return;}
    const consumedCards=consumables.map(name=>chosen.find(c=>c.name===name));
