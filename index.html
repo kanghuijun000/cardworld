@@ -212,11 +212,11 @@ function detectRecipes(){
     resource.remaining--;renderCard(resource);
    }
    const minX=Math.min(...chosen.map(c=>c.x)),maxX=Math.max(...chosen.map(c=>c.x)),maxY=Math.max(...chosen.map(c=>c.y));
-   const outputX=(minX+maxX+126)/2-63,outputY=maxY+107+group.produced*55;
+   const outputX=(minX+maxX+126)/2-63,connectorTop=maxY+164,connectorHeight=34,outputY=connectorTop+connectorHeight+group.produced*57;
    const output=addCard(recipe.result,outputX,outputY,{remaining:null,output:true});
    const connector=document.createElement('div');connector.className='recipe-connector';
-   connector.style.left=(outputX+62)+'px';connector.style.top=(maxY+107+group.produced*55)+'px';
-   connector.style.height='57px';connector.style.zIndex=String(output.z+1);world.appendChild(connector);
+   connector.style.left=(outputX+62)+'px';connector.style.top=connectorTop+'px';
+   connector.style.height=connectorHeight+'px';connector.style.zIndex=String(output.z-1);world.appendChild(connector);
    group.produced++;
    if(consumable&&chosen.find(c=>c.name===consumable).remaining===0){
     const exhausted=chosen.find(c=>c.name===consumable);exhausted.el.remove();cards.splice(cards.indexOf(exhausted),1);group.progress?.remove();groups.delete(signature);say(consumable+' 카드 5회 사용 · 카드 소멸');return;
