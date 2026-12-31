@@ -45,6 +45,7 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 const workspace=document.getElementById('workspace'),world=document.getElementById('world'),shop=document.getElementById('shop'),content=document.getElementById('shopContent'),goldEl=document.getElementById('gold'),sell=document.getElementById('sell'),toastEl=document.getElementById('toast');
 let gold=100,tab='resources',panX=-4700,panY=-4750,scale=1,z=1,nextId=1,selected=null,toastTimer;
 const cards=[];
+const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},도끼:{kind:'resource',emoji:'🪓',value:45}};
 const catalog=[
  {name:'나무',kind:'resource',emoji:'🪵',price:150,value:70},
  {name:'과일',kind:'resource',emoji:'🍎',price:24,value:10},
@@ -60,6 +61,10 @@ const catalog=[
 const recipes=[
  {key:'과일|나무',needs:['과일','나무'],result:'과일나무',merge:true},
  {key:'나무|사람',needs:['나무','사람'],result:'목재',interval:5000,wood:true},
+ {key:'돌|사람',needs:['돌','사람'],result:'석재',interval:5000},
+ {key:'목재|사람',needs:['목재','사람'],result:'막대기',interval:5000,consume:'목재'},
+ {key:'막대기|석재|제작',needs:['막대기','석재','제작'],result:'도끼',merge:true},
+ {key:'도끼|나무|사람',needs:['도끼','나무','사람'],result:'목재',interval:2500,wood:true,axe:true},
  {key:'곡식|사람|채집',needs:['곡식','사람','채집'],result:'식량',interval:6000,gathering:true},
  {key:'과일나무|사람|채집',needs:['과일나무','사람','채집'],result:'과일',interval:6000,fruitTree:true}
 ];
@@ -68,7 +73,7 @@ function say(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout
 function updateGold(){goldEl.textContent=gold}
 function worldTransform(){world.style.transform='translate('+panX+'px,'+panY+'px) scale('+scale+')'}
 function addCard(name,x,y,opts={}){
- const def=catalog.find(c=>c.name===name)||{name,kind:'resource',emoji:'✨',value:1};
+ const def=catalog.find(c=>c.name===name)||derivedDefinitions[name]||{name,kind:'resource',emoji:'✨',value:1};
  const c={id:nextId++,name,kind:def.kind,emoji:def.emoji,x,y,z:++z,remaining:opts.remaining??(['나무','채집'].includes(name)?5:null),...opts};
  const el=document.createElement('div');el.className='card';el.dataset.id=c.id;el.innerHTML='<div class="emoji"></div><div class="name"></div><div class="kind"></div><div class="foot"></div>';
  el.querySelector('.emoji').textContent=c.emoji;el.querySelector('.name').textContent=c.name;
@@ -193,7 +198,7 @@ function detectRecipes(){
    const y=chosen.reduce((sum,c)=>sum+c.y,0)/chosen.length;
    for(const c of chosen){c.el.remove();cards.splice(cards.indexOf(c),1);}
    stopInvalidGroups();
-   addCard(recipe.result,x,y,{remaining:recipe.result==='과일나무'?10:null});
+   addCard(recipe.result,x,y,{remaining:recipe.result==='과일나무'?10:recipe.result==='도끼'?30:null});
    say(recipe.result+' 카드 완성!');
    continue;
   }
@@ -206,7 +211,7 @@ function detectRecipes(){
    if(!group.chosen.every(c=>cards.includes(c))||!recipeIsExactStack(group.chosen)){
     clearTimeout(group.timer);group.progress?.remove();groups.delete(signature);return;
    }
-   const consumable=recipe.wood?'나무':recipe.gathering&&!recipe.fruitTree?'채집':null;
+   const consumable=recipe.consume||(recipe.wood?'나무':recipe.gathering&&!recipe.fruitTree?'채집':null);
    if(consumable){
     const resource=chosen.find(c=>c.name===consumable);
     if(!resource||resource.remaining<=0){group.progress?.remove();groups.delete(signature);return;}
@@ -219,6 +224,12 @@ function detectRecipes(){
    connector.style.left=(outputX+62)+'px';connector.style.top=connectorTop+'px';
    connector.style.height=connectorHeight+'px';connector.style.zIndex=String(output.z-1);world.appendChild(connector);
    group.produced++;
+   if(recipe.axe){
+    const axe=chosen.find(c=>c.name==='도끼');
+    if(!axe||axe.remaining<=0){group.progress?.remove();groups.delete(signature);return;}
+    axe.remaining--;renderCard(axe);
+    if(axe.remaining===0){axe.el.remove();cards.splice(cards.indexOf(axe),1);group.progress?.remove();groups.delete(signature);say('도끼가 30회 사용되어 부서졌습니다.');return;}
+   }
    if(recipe.fruitTree){
     const fruitTree=chosen.find(c=>c.name==='과일나무');
     if(!fruitTree||fruitTree.remaining<=0){group.progress?.remove();groups.delete(signature);return;}
