@@ -49,7 +49,7 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 const workspace=document.getElementById('workspace'),world=document.getElementById('world'),shop=document.getElementById('shop'),content=document.getElementById('shopContent'),goldEl=document.getElementById('gold'),sell=document.getElementById('sell'),toastEl=document.getElementById('toast');
 let gold=100,tab='resources',panX=-4700,panY=-4750,scale=1,z=1,nextId=1,selected=null,toastTimer;
 const cards=[];
-const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},도끼:{kind:'resource',emoji:'🪓',value:45},농사꾼:{kind:'person',emoji:'🧑‍🌾'}};
+const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},도끼:{kind:'resource',emoji:'🪓',value:45},씨앗:{kind:'resource',emoji:'🌱',value:7},농사꾼:{kind:'person',emoji:'🧑‍🌾'}};
 const catalog=[
  {name:'나무',kind:'resource',emoji:'🪵',price:120,value:70},
  {name:'과일',kind:'resource',emoji:'🍎',price:24,value:10},
@@ -344,6 +344,13 @@ function detectRecipes(){
    connector.style.left=(outputX+62)+'px';connector.style.top=connectorTop+'px';
    connector.style.height=connectorHeight+'px';connector.style.zIndex=String(output.z-1);world.appendChild(connector);group.connectors.push(connector);
    group.produced++;
+   if(recipe.grain&&Math.random()<0.7){
+    const seedX=outputX+136;
+    const seed=addCard('씨앗',seedX,outputY,{remaining:null,output:true});
+    const seedConnector=document.createElement('div');seedConnector.className='recipe-connector';
+    seedConnector.style.left=(seedX+62)+'px';seedConnector.style.top=connectorTop+'px';
+    seedConnector.style.height=connectorHeight+'px';seedConnector.style.zIndex=String(seed.z-1);world.appendChild(seedConnector);group.connectors.push(seedConnector);
+   }
    if(group.person){group.person.health=Math.max(0,group.person.health-1);renderCard(group.person);}
    if(oneTimeResource){
     oneTimeResource.el.remove();cards.splice(cards.indexOf(oneTimeResource),1);
