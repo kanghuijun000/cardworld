@@ -9,10 +9,10 @@
 button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#2b3931;border-radius:10px;padding:9px 12px}
 button:active{transform:translateY(1px)}button:disabled{opacity:.38;cursor:not-allowed}
 #app{height:100dvh;display:flex;flex-direction:column}
-header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:10px 12px;background:transparent;border:0;z-index:5;pointer-events:none}header>*{pointer-events:auto}
-.gold{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums;font-size:18px}
-#sell{min-width:170px;min-height:48px;border:1.5px dashed #a98c53;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:9px;padding:7px 12px;background:#302b20;color:#f6d995;font-weight:750;transition:.15s}
-#sell.over{background:#66502b;border-color:#ffe09a;transform:scale(1.025)}
+header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 12px;background:transparent;border:0;z-index:5;pointer-events:none}header>*{pointer-events:auto}
+.gold{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums;font-size:18px;padding:8px 2px}
+#sell{width:126px;height:164px;flex:0 0 126px;border:1.5px dashed #c2a66a;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:9px;background:linear-gradient(155deg,#39483e,#26332c 75%);box-shadow:0 8px 20px #0008;color:#f6d995;font-weight:750;text-align:center;transition:background .15s,border-color .15s,box-shadow .15s}
+#sell span{font-size:13px;line-height:1.35}#sell.over{background:#66502b;border-color:#ffe09a;box-shadow:0 0 0 3px #f2c66d35,0 10px 24px #0009}
 #workspace{position:relative;flex:1;overflow:hidden;touch-action:none;background-color:#19221e;background-image:radial-gradient(#425248 1px,transparent 1px);background-size:26px 26px}
 #world{position:absolute;left:0;top:0;width:10000px;height:10000px;transform-origin:0 0;will-change:transform}
 .card{position:absolute;width:126px;height:164px;border-radius:13px;border:1px solid #718477;background:linear-gradient(155deg,#39483e,#26332c 75%);box-shadow:0 8px 20px #0008;padding:9px;display:flex;flex-direction:column;gap:5px;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;transition:border-color .12s,box-shadow .12s}
@@ -33,7 +33,7 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;ju
 .note{grid-column:1/-1;color:#9eafa3;font-size:11px;line-height:1.5;padding:3px}
 #toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-12px);background:#26372c;border:1px solid #68806d;padding:10px 15px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s;z-index:10;white-space:nowrap;font-size:13px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:600px){header{padding:8px;gap:7px}#sell{min-width:116px;font-size:12px;min-height:42px}.gold{font-size:15px}.card{width:112px;height:148px}.card .emoji{font-size:32px}}
+@media(max-width:600px){header{padding:8px;gap:7px}#sell{width:112px;height:148px;flex-basis:112px;gap:8px;padding:8px}#sell span{font-size:12px}.gold{font-size:15px;padding:6px 2px}.card{width:112px;height:148px}.card .emoji{font-size:32px}}
 </style></head>
 <body><div id="app">
 <header><div id="sell" aria-label="판매 칸">🪙 <span>자원 카드 판매</span></div><div class="gold">◈ <span id="gold">100</span> G</div></header>
