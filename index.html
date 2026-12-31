@@ -33,7 +33,7 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 .tabs{display:grid;grid-template-columns:1fr 1fr;padding:10px;gap:7px;border-bottom:1px solid var(--line)}
 .tabs button{background:#27332c;color:#b9c6bb}.tabs button.active{background:#607d66;color:#fff;border-color:#88a68e;font-weight:800}
 #shopContent{padding:12px;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:9px}
-.shop-card{background:#2a382f;border:1px solid #46594b;border-radius:12px;padding:10px;min-height:132px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.shop-card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#2a382f;border:1px solid #46594b;border-radius:12px;padding:10px;min-height:132px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
 .shop-card .description{display:none;color:#d4e0d5;font-size:12px;line-height:1.55;flex:1;align-content:center;padding:5px 2px}.shop-card.show-description .emoji,.shop-card.show-description small,.shop-card.show-description button{display:none}.shop-card.show-description .description{display:block}.shop-card{cursor:pointer}.shop-card .emoji{font-size:30px}.shop-card strong{font-size:14px}.shop-card small{color:#b7c5b9}.shop-card button{width:100%;margin-top:auto;padding:7px 5px;font-size:12px}
 .note{grid-column:1/-1;color:#9eafa3;font-size:11px;line-height:1.5;padding:3px}
 #toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-12px);background:#26372c;border:1px solid #68806d;padding:10px 15px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s;z-index:10;white-space:nowrap;font-size:13px}
