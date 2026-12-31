@@ -45,15 +45,16 @@ const workspace=document.getElementById('workspace'),world=document.getElementBy
 let gold=100,tab='resources',panX=-4700,panY=-4750,scale=1,z=1,nextId=1,selected=null,toastTimer;
 const cards=[];
 const catalog=[
- {name:'나무',kind:'resource',emoji:'🪵',price:12,value:3},
- {name:'과일',kind:'resource',emoji:'🍎',price:16,value:5},
- {name:'돌',kind:'resource',emoji:'🪨',price:18,value:5},
- {name:'곡식',kind:'resource',emoji:'🌾',price:14,value:4},
- {name:'목재',kind:'resource',emoji:'🪚',price:24,value:8},
- {name:'식량',kind:'resource',emoji:'🍞',price:20,value:7},
- {name:'사람',kind:'person',emoji:'🧑‍🌾',price:35},
- {name:'채집',kind:'action',emoji:'🌿',price:22},
- {name:'제작',kind:'action',emoji:'🔨',price:28}
+ {name:'나무',kind:'resource',emoji:'🪵',price:150,value:70},
+ {name:'과일',kind:'resource',emoji:'🍎',price:24,value:10},
+ {name:'돌',kind:'resource',emoji:'🪨',price:32,value:15},
+ {name:'곡식',kind:'resource',emoji:'🌾',price:20,value:9},
+ {name:'목재',kind:'resource',emoji:'🪚',price:28,value:13},
+ {name:'식량',kind:'resource',emoji:'🍞',price:36,value:16},
+ {name:'과일나무',kind:'resource',emoji:'🌳',price:190,value:95},
+ {name:'사람',kind:'person',emoji:'🧑‍🌾',price:65},
+ {name:'채집',kind:'action',emoji:'🌿',price:40},
+ {name:'제작',kind:'action',emoji:'🔨',price:50}
 ];
 const recipes=[
  {key:'과일|나무',needs:['과일','나무'],result:'과일나무',merge:true},
@@ -222,7 +223,7 @@ function detectRecipes(){
 function drawShop(){
  content.innerHTML='';
  const items=catalog.filter(c=>tab==='resources'?(c.kind==='resource'||c.kind==='person'):c.kind==='action');
- const note=document.createElement('div');note.className='note';note.textContent=(tab==='resources'?'자원 카드와 사람 카드를 골드로 구매합니다.':'행동 카드를 골드로 구매합니다.')+' 가격·생산 시간은 현재 테스트용 임시 값입니다.';content.appendChild(note);
+ const note=document.createElement('div');note.className='note';note.textContent=(tab==='resources'?'자원 카드와 사람 카드를 골드로 구매합니다.':'행동 카드를 골드로 구매합니다.')+' 자원은 구매가보다 낮은 가격에 판매되며, 희소성과 생산 가치를 반영했습니다.';content.appendChild(note);
  items.forEach(item=>{
   const box=document.createElement('div');box.className='shop-card';
   box.innerHTML='<div class="emoji"></div><strong></strong><small></small><button></button>';
