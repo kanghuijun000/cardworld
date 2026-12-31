@@ -19,6 +19,10 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 .card .emoji{font-size:38px;text-align:center;line-height:1.25;margin-top:5px}.card .name{font-weight:800;text-align:center;font-size:14px}.card .kind{font-size:10px;color:#bdcabe;text-align:center}.card .foot{margin-top:auto;font-size:10px;color:#d2dfd4;text-align:center}
 .card.selected{border:2px solid #f2cf7e;box-shadow:0 0 0 3px #f2c66d35,0 10px 24px #0009}
 .card.dragging{cursor:grabbing;opacity:.93}
+#dragPreview{position:fixed;z-index:10000;pointer-events:none;transform:none;transition:none;opacity:1}
+#dragPreview.over-sell{opacity:.58;border-color:#ffe09a;box-shadow:0 0 0 3px #f2c66d55,0 10px 24px #000b}
+#dragPreview .sell-preview-price{display:none;margin-top:auto;padding:5px 7px;border-radius:7px;background:#18221e;color:#ffe09a;font-size:13px;font-weight:900;text-align:center;box-shadow:0 2px 7px #0008}
+#dragPreview.over-sell .sell-preview-price{display:block}
 .card .count{color:#f3d48b;font-size:10px;text-align:center}
 .recipe-connector{position:absolute;width:2px;background:linear-gradient(180deg,#d6bd78,#8fae91);box-shadow:0 0 5px #d6bd7866;pointer-events:none}
 .recipe-progress{position:absolute;z-index:1000;height:25px;pointer-events:none;display:flex;flex-direction:column;gap:3px;align-items:stretch;filter:drop-shadow(0 2px 4px #0009)}.recipe-progress-label{font-size:10px;line-height:11px;text-align:center;color:#f4e6bd;font-weight:800;text-shadow:0 1px 3px #000;background:#18221dcc;border-radius:5px;padding:1px 4px;align-self:center;white-space:nowrap}.recipe-progress-track{height:7px;border:1px solid #c7b27b;background:#18221e;border-radius:99px;overflow:hidden}.recipe-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#9bc78e,#f2cf7e);border-radius:99px;transition:width .05s linear}
@@ -98,7 +102,7 @@ function getConnectedStackCards(startCard){
  return [...component];
 }
 function bindCard(c){
- let timer=null,press=null,dragging=false,moved=false,dragGroup=[],dragOrigins=[];
+ let timer=null,press=null,dragging=false,moved=false,dragGroup=[],dragOrigins=[],dragPreview=null,previewOffset={x:0,y:0};
  c.el.addEventListener('pointerdown',e=>{
   if(e.button!==undefined&&e.button!==0)return;
   e.stopPropagation();press={x:e.clientX,y:e.clientY,px:c.x,py:c.y,id:e.pointerId};dragging=false;moved=false;dragGroup=[];dragOrigins=[];
@@ -108,6 +112,11 @@ function bindCard(c){
    dragGroup=connected.filter(card=>card.z>=c.z).sort((a,b)=>a.z-b.z);
    if(!dragGroup.includes(c))dragGroup.unshift(c);
    dragOrigins=dragGroup.map(card=>({card,x:card.x,y:card.y}));
+   dragPreview=c.el.cloneNode(true);dragPreview.id='dragPreview';
+   const previewPrice=c.kind==='resource'?((catalog.find(v=>v.name===c.name)||derivedDefinitions[c.name])?.value??1)+' G':'판매 불가';
+   const price=document.createElement('div');price.className='sell-preview-price';price.textContent='판매 가격 · '+previewPrice;dragPreview.appendChild(price);
+   const cardRect=c.el.getBoundingClientRect();previewOffset={x:e.clientX-cardRect.left,y:e.clientY-cardRect.top};
+   dragPreview.style.width=cardRect.width+'px';dragPreview.style.height=cardRect.height+'px';dragPreview.style.left=cardRect.left+'px';dragPreview.style.top=cardRect.top+'px';document.body.appendChild(dragPreview);c.el.style.visibility='hidden';
    dragGroup.forEach(card=>card.el.classList.add('dragging'));
    dragGroup.forEach(card=>{card.z=++z;renderCard(card);});
    c.el.setPointerCapture?.(e.pointerId);
@@ -121,6 +130,7 @@ function bindCard(c){
    moved=true;
    const dx=(e.clientX-press.x)/scale,dy=(e.clientY-press.y)/scale;
    dragOrigins.forEach(origin=>{origin.card.x=origin.x+dx;origin.card.y=origin.y+dy;renderCard(origin.card);});
+   if(dragPreview){dragPreview.style.left=(e.clientX-previewOffset.x)+'px';dragPreview.style.top=(e.clientY-previewOffset.y)+'px';dragPreview.classList.toggle('over-sell',sellHit(e.clientX,e.clientY));}
    stopInvalidGroups();checkSell(e.clientX,e.clientY);
   }
  });
@@ -129,6 +139,7 @@ function bindCard(c){
   clearTimeout(timer);timer=null;
   if(dragging){
    const sold=sellHit(e.clientX,e.clientY);
+   if(dragPreview){dragPreview.remove();dragPreview=null;}c.el.style.visibility='';
    dragGroup.forEach(card=>card.el.classList.remove('dragging'));
    if(tryFeedPerson(c)){}
    else if(sold)sellCard(c);
