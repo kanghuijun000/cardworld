@@ -251,12 +251,27 @@ function updateOneRecipeProgress(group){
  group.progressLabel.textContent=group.recipe.result+' · '+remaining.toFixed(1)+'초';
 }
 function updateRecipeProgress(){for(const group of groups.values())updateOneRecipeProgress(group)}
+function findExactRecipeCards(recipe){
+ const candidates=recipe.needs.map(name=>cards.filter(card=>card.name===name));
+ if(candidates.some(list=>list.length===0))return null;
+ const chosen=[];
+ function search(index){
+  if(index===candidates.length)return recipeIsExactStack(chosen)?[...chosen]:null;
+  for(const card of candidates[index]){
+   if(chosen.includes(card))continue;
+   chosen.push(card);
+   const result=search(index+1);
+   if(result)return result;
+   chosen.pop();
+  }
+  return null;
+ }
+ return search(0);
+}
 function detectRecipes(){
  for(const recipe of recipes){
-  const matches=cards.filter(c=>recipe.needs.includes(c.name));
-  if(!recipe.needs.every(n=>matches.some(c=>c.name===n)))continue;
-  const chosen=recipe.needs.map(n=>matches.find(c=>c.name===n));
-  if(!recipeIsExactStack(chosen))continue;
+  const chosen=findExactRecipeCards(recipe);
+  if(!chosen)continue;
   if(recipe.merge){
    const signature=recipe.key;
    if(recipe.interval){
