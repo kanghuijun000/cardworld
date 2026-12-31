@@ -302,11 +302,11 @@ function detectRecipes(){
       removeGroupVisuals(group);groups.delete(signature);return;
      }
      if(person&&person.health<=0){
-      group.progress?.remove();groups.delete(signature);say('체력이 없어 농사가 중단됐습니다.');return;
+      removeGroupVisuals(group);groups.delete(signature);say('체력이 없어 농사가 중단됐습니다.');return;
      }
      if(person&&recipe.healthCost){person.health=Math.max(0,person.health-recipe.healthCost);renderCard(person);}
      for(const c of chosen){c.el.remove();cards.splice(cards.indexOf(c),1);}
-     group.progress?.remove();groups.delete(signature);stopInvalidGroups();
+     removeGroupVisuals(group);groups.delete(signature);stopInvalidGroups();
      addCard(recipe.result,x,y,{remaining:10});
      say(recipe.result+' 카드 완성! 체력 -'+(recipe.healthCost||0));
     },workInterval);
@@ -328,14 +328,14 @@ function detectRecipes(){
   const tick=()=>{
    if(!groups.has(signature))return;
    if(!group.chosen.every(c=>cards.includes(c))||!recipeIsExactStack(group.chosen)){
-    clearTimeout(group.timer);group.progress?.remove();groups.delete(signature);return;
+    clearTimeout(group.timer);removeGroupVisuals(group);groups.delete(signature);return;
    }
    if(group.person&&group.person.health<=0){group.timer=null;updateOneRecipeProgress(group);return;}
    const consumables=recipe.consume?[recipe.consume]:recipe.wood?['나무']:recipe.stone?['돌']:recipe.gathering&&!recipe.fruitTree?['채집',...(recipe.grain?['곡식']:[])]:[];
    const oneTimeResource=recipe.consume?chosen.find(c=>c.name===recipe.consume):null;
-   if(recipe.consume&&!oneTimeResource){group.progress?.remove();groups.delete(signature);return;}
+   if(recipe.consume&&!oneTimeResource){removeGroupVisuals(group);groups.delete(signature);return;}
    const consumedCards=consumables.map(name=>chosen.find(c=>c.name===name));
-   if(consumedCards.some(resource=>!resource||resource.remaining<=0)){group.progress?.remove();groups.delete(signature);return;}
+   if(consumedCards.some(resource=>!resource||resource.remaining<=0)){removeGroupVisuals(group);groups.delete(signature);return;}
    consumedCards.forEach(resource=>{resource.remaining--;renderCard(resource);});
    const minX=Math.min(...chosen.map(c=>c.x)),maxX=Math.max(...chosen.map(c=>c.x)),maxY=Math.max(...chosen.map(c=>c.y));
    const outputX=(minX+maxX+126)/2-63,connectorTop=maxY+164,connectorHeight=34,outputY=connectorTop+connectorHeight+group.produced*57;
@@ -347,31 +347,31 @@ function detectRecipes(){
    if(group.person){group.person.health=Math.max(0,group.person.health-1);renderCard(group.person);}
    if(oneTimeResource){
     oneTimeResource.el.remove();cards.splice(cards.indexOf(oneTimeResource),1);
-    group.progress?.remove();groups.delete(signature);
+    removeGroupVisuals(group);groups.delete(signature);
     say(oneTimeResource.name+' 카드가 소모되어 '+recipe.result+'을 생산했습니다.');
     return;
    }
    if(recipe.axe){
     const axe=chosen.find(c=>c.name==='도끼');
-    if(!axe||axe.remaining<=0){group.progress?.remove();groups.delete(signature);return;}
+    if(!axe||axe.remaining<=0){removeGroupVisuals(group);groups.delete(signature);return;}
     axe.remaining--;renderCard(axe);
-    if(axe.remaining===0){axe.el.remove();cards.splice(cards.indexOf(axe),1);group.progress?.remove();groups.delete(signature);say('도끼가 30회 사용되어 부서졌습니다.');return;}
+    if(axe.remaining===0){axe.el.remove();cards.splice(cards.indexOf(axe),1);removeGroupVisuals(group);groups.delete(signature);say('도끼가 30회 사용되어 부서졌습니다.');return;}
    }
    if(recipe.fruitTree){
     const fruitTree=chosen.find(c=>c.name==='과일나무');
-    if(!fruitTree||fruitTree.remaining<=0){group.progress?.remove();groups.delete(signature);return;}
+    if(!fruitTree||fruitTree.remaining<=0){removeGroupVisuals(group);groups.delete(signature);return;}
     fruitTree.remaining--;renderCard(fruitTree);
     if(fruitTree.remaining===0){
      fruitTree.name='나무';fruitTree.emoji='🪵';fruitTree.remaining=5;
      fruitTree.el.querySelector('.name').textContent=fruitTree.name;
      fruitTree.el.querySelector('.emoji').textContent=fruitTree.emoji;
-     renderCard(fruitTree);group.progress?.remove();groups.delete(signature);
+     renderCard(fruitTree);removeGroupVisuals(group);groups.delete(signature);
      say('과일나무의 열매를 모두 수확해 나무로 변했습니다.');return;
     }
    }
    const exhausted=consumedCards.find(resource=>resource.remaining===0);
    if(exhausted){
-    exhausted.el.remove();cards.splice(cards.indexOf(exhausted),1);group.progress?.remove();groups.delete(signature);say(exhausted.name+' 카드 5회 사용 · 카드 소멸');return;
+    exhausted.el.remove();cards.splice(cards.indexOf(exhausted),1);removeGroupVisuals(group);groups.delete(signature);say(exhausted.name+' 카드 5회 사용 · 카드 소멸');return;
    }
    group.startedAt=performance.now();updateOneRecipeProgress(group);
    if(!group.person||group.person.health>0){
