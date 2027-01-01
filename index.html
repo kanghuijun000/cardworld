@@ -286,6 +286,11 @@ function findExactRecipeCards(recipe){
  }
  return search(0);
 }
+function findOpenOutputSlot(group,lane,x,baseY){
+ let slot=0;
+ while(cards.some(card=>card.outputGroup===group&&card.outputLane===lane&&Math.abs(card.x-x)<12&&Math.abs(card.y-(baseY+card.outputSlot*57))<12))slot++;
+ return slot;
+}
 function detectRecipes(){
  for(const recipe of recipes){
   const chosen=findExactRecipeCards(recipe);
@@ -354,15 +359,17 @@ function detectRecipes(){
    if(consumedCards.some(resource=>!resource||resource.remaining<=0)){removeGroupVisuals(group);groups.delete(signature);return;}
    consumedCards.forEach(resource=>{resource.remaining--;renderCard(resource);});
    const minX=Math.min(...chosen.map(c=>c.x)),maxX=Math.max(...chosen.map(c=>c.x)),maxY=Math.max(...chosen.map(c=>c.y));
-   const outputX=(minX+maxX+126)/2-63,connectorTop=maxY+164,connectorHeight=34,outputY=connectorTop+connectorHeight+group.produced*57;
-   const output=addCard(recipe.result,outputX,outputY,{remaining:null,output:true});
+   const outputX=(minX+maxX+126)/2-63,connectorTop=maxY+164,connectorHeight=34,outputBaseY=connectorTop+connectorHeight;
+   if(group.outputBaseY===undefined)group.outputBaseY=outputBaseY;
+   const outputSlot=findOpenOutputSlot(group,'main',outputX,group.outputBaseY),outputY=group.outputBaseY+outputSlot*57;
+   const output=addCard(recipe.result,outputX,outputY,{remaining:null,output:true,outputGroup:group,outputLane:'main',outputSlot});
    const connector=document.createElement('div');connector.className='recipe-connector';
    connector.style.left=(outputX+62)+'px';connector.style.top=connectorTop+'px';
    connector.style.height=connectorHeight+'px';connector.style.zIndex=String(output.z-1);world.appendChild(connector);group.connectors.push(connector);
    group.produced++;
    if(recipe.grain&&Math.random()<0.7){
-    const seedX=outputX+136;
-    const seed=addCard('씨앗',seedX,outputY,{remaining:null,output:true});
+    const seedX=outputX+136,seedSlot=findOpenOutputSlot(group,'seed',seedX,group.outputBaseY),seedY=group.outputBaseY+seedSlot*57;
+    const seed=addCard('씨앗',seedX,seedY,{remaining:null,output:true,outputGroup:group,outputLane:'seed',outputSlot:seedSlot});
     const seedConnector=document.createElement('div');seedConnector.className='recipe-connector';
     seedConnector.style.left=(seedX+62)+'px';seedConnector.style.top=connectorTop+'px';
     seedConnector.style.height=connectorHeight+'px';seedConnector.style.zIndex=String(seed.z-1);world.appendChild(seedConnector);group.connectors.push(seedConnector);
