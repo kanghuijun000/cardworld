@@ -334,6 +334,7 @@ function detectRecipes(){
  for(const recipe of recipes){
   const candidates=findExactRecipeCards(recipe);
   for(const chosen of candidates){
+  if(!chosen.every(card=>cards.includes(card))||!recipeIsExactStack(chosen))continue;
   if(recipe.merge){
    const signature=recipe.key+'#'+chosen.map(c=>c.id).sort((a,b)=>a-b).join(',');
    if(recipe.interval){
