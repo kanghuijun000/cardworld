@@ -116,7 +116,6 @@ function bindCard(c){
    if(!dragGroup.includes(c))dragGroup.unshift(c);
    dragOrigins=dragGroup.map(card=>({card,x:card.x,y:card.y}));
    dragPreview=c.el.cloneNode(true);dragPreview.id='dragPreview';
-   const previewPrice=cardSellValue(c)>0?cardSellValue(c)+' G':'판매 불가';
    const cardRect=c.el.getBoundingClientRect();previewOffset={x:e.clientX-cardRect.left,y:e.clientY-cardRect.top};
    dragPreview.style.width=c.el.offsetWidth+'px';dragPreview.style.height=c.el.offsetHeight+'px';dragPreview.style.transform='scale('+scale+')';dragPreview.style.transformOrigin='top left';dragPreview.style.left=cardRect.left+'px';dragPreview.style.top=cardRect.top+'px';document.body.appendChild(dragPreview);c.el.style.visibility='hidden';
    dragGroup.forEach(card=>card.el.classList.add('dragging'));
