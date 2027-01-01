@@ -137,7 +137,8 @@ function bindCard(c){
   if(e.button!==undefined&&e.button!==0)return;
   e.stopPropagation();press={x:e.clientX,y:e.clientY,px:c.x,py:c.y,id:e.pointerId};dragging=false;moved=false;dragGroup=[];dragOrigins=[];
   timer=setTimeout(()=>{
-   dragging=true;selected=c.id;   const connected=getConnectedStackCards(c);
+   dragging=true;selected=c.id;
+   const connected=getConnectedStackCards(c);
    dragGroup=connected.sort((a,b)=>a.z-b.z);
    if(!dragGroup.includes(c))dragGroup.unshift(c);
    dragOrigins=dragGroup.map(card=>({card,x:card.x,y:card.y}));
@@ -283,7 +284,8 @@ function createRecipeProgress(group){
  el.innerHTML='<div class="recipe-progress-label"></div><div class="recipe-progress-track"><div class="recipe-progress-fill"></div></div>';
  world.appendChild(el);group.progress=el;group.progressLabel=el.querySelector('.recipe-progress-label');group.progressFill=el.querySelector('.recipe-progress-fill');
  positionRecipeProgress(group);updateOneRecipeProgress(group);
-}function positionRecipeProgress(group){
+}
+function positionRecipeProgress(group){
  if(!group.progress)return;
  const xs=group.chosen.map(c=>c.x),ys=group.chosen.map(c=>c.y),zs=group.chosen.map(c=>c.z);
  const left=Math.min(...xs),right=Math.max(...xs)+126,top=Math.min(...ys);
@@ -422,7 +424,8 @@ function detectRecipes(){
     const seedX=outputX+136,seedSlot=findOpenOutputSlot(group,'seed',seedX,outputBaseY),seedY=outputBaseY+seedSlot*57;
     const seed=addCard('씨앗',seedX,seedY,{remaining:null,output:true,outputGroupId:group.outputGroupId,outputLane:'seed',outputSlot:seedSlot});
     const seedConnector=document.createElement('div');seedConnector.className='recipe-connector';
-    seedConnector.style.left=(seedX+62)+'px';seedConnector.style.top=connectorTop+'px';    seedConnector.style.height=connectorHeight+'px';seedConnector.style.zIndex=String(seed.z-1);world.appendChild(seedConnector);group.connectors.push(seedConnector);
+    seedConnector.style.left=(seedX+62)+'px';seedConnector.style.top=connectorTop+'px';
+    seedConnector.style.height=connectorHeight+'px';seedConnector.style.zIndex=String(seed.z-1);world.appendChild(seedConnector);group.connectors.push(seedConnector);
    }
    if(group.person){group.person.health=Math.max(0,group.person.health-(recipe.lumberjack?0.5:1));renderCard(group.person);}
    if(oneTimeResource){
@@ -542,3 +545,4 @@ function centerStartingView(){
 updateGold();drawShop();centerStartingView();
 window.addEventListener('resize',centerStartingView);setInterval(updateRecipeProgress,50);
 })();
+</script></body></html>
