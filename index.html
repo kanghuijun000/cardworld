@@ -251,11 +251,20 @@ function cardsAreAdjacent(a,b){
 }
 function recipeIsConnected(chosen){
  const sorted=[...chosen].sort((a,b)=>a.y-b.y);
- return sorted.every((c,i)=>{
-  if(i===0)return true;
-  const prev=sorted[i-1],dx=Math.abs(c.x-prev.x),dy=c.y-prev.y;
-  return dx<=52&&dy>=55&&dy<=150&&c.z>prev.z;
- });
+ for(let index=1;index<sorted.length;index++){
+  const target=sorted[index],start=sorted[index-1],visited=new Set([start]),queue=[start];
+  let connected=false;
+  while(queue.length&&!connected){
+   const current=queue.shift();
+   for(const card of cards){
+    if(visited.has(card)||card.y<=current.y||card.z<=current.z||!cardsAreAdjacent(current,card))continue;
+    if(card===target){connected=true;break;}
+    if(card.output){visited.add(card);queue.push(card);}
+   }
+  }
+  if(!connected)return false;
+ }
+ return true;
 }
 function recipeIsExactStack(chosen){
  if(!recipeIsConnected(chosen))return false;
