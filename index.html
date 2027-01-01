@@ -103,12 +103,11 @@ function addCard(name,x,y,opts={}){
 function renderCard(c){c.el.style.left=c.x+'px';c.el.style.top=c.y+'px';c.el.style.zIndex=c.z;c.el.querySelector('.foot').textContent=c.kind==='person'?'체력 '+c.health+'/10':c.remaining===null?'조합 공간':c.remaining>0?'남은 생산 '+c.remaining+'회':'소진';c.el.classList.toggle('selected',selected===c.id)}
 function bringFront(c){c.z=++z;renderCard(c)}
 function getConnectedStackCards(startCard){
- if(startCard.output)return [startCard];
  const component=new Set([startCard]),queue=[startCard];
  for(let index=0;index<queue.length;index++){
   const current=queue[index];
   for(const card of cards){
-   if(component.has(card)||card.output||card.z<=current.z)continue;
+   if(component.has(card)||card.z<=current.z)continue;
    if(cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}
   }
  }
@@ -281,12 +280,12 @@ function findExactRecipeCards(recipe){
  recipe.needs.forEach(name=>required.set(name,(required.get(name)||0)+1));
  const anchorName=recipe.needs[0],checked=new Set();
  for(const anchor of cards){
-  if(anchor.output||anchor.name!==anchorName||checked.has(anchor))continue;
+  if(anchor.name!==anchorName||checked.has(anchor))continue;
   const component=new Set([anchor]),queue=[anchor];
   for(let index=0;index<queue.length;index++){
    const current=queue[index];
    for(const card of cards){
-    if(card.output||component.has(card))continue;
+    if(component.has(card))continue;
     if(cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}
    }
   }
@@ -297,7 +296,7 @@ function findExactRecipeCards(recipe){
   if(counts.size!==required.size)continue;
   let matches=true;
   for(const [name,count] of required){if(counts.get(name)!==count){matches=false;break;}}
-  if(matches)return [...component];
+  if(matches&&recipeIsConnected([...component]))return [...component];
  }
  return null;
 }
