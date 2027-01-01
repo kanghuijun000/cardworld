@@ -107,11 +107,29 @@ function getConnectedStackCards(startCard){
  for(let index=0;index<queue.length;index++){
   const current=queue[index];
   for(const card of cards){
-   if(component.has(card)||card.z<=current.z)continue;
+   if(component.has(card)||card.y<=current.y)continue;
    if(cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}
   }
  }
  return [...component];
+}
+function normalizeCardDepth(){cards.sort((a,b)=>a.y-b.y||a.x-b.x||a.id-b.id).forEach(card=>{card.z=++z;renderCard(card);});}
+function pauseGroupsForCards(movingCards){
+ const moving=new Set(movingCards);
+ for(const group of groups.values()){
+  if(!group.runTick||!group.chosen.some(card=>moving.has(card))||group.timer===null||group.paused)continue;
+  const interval=group.person&&group.person.health<4?group.recipe.interval*2:group.recipe.interval;
+  group.remainingMs=Math.max(0,interval-(performance.now()-group.startedAt));
+  clearTimeout(group.timer);group.timer=null;group.paused=true;
+ }
+}
+function resumePausedGroups(){
+ for(const [id,group] of groups){
+  if(!group.paused)continue;
+  if(!group.chosen.every(card=>cards.includes(card))||!recipeIsExactStack(group.chosen)){removeGroupVisuals(group);groups.delete(id);continue;}
+  const interval=group.person&&group.person.health<4?group.recipe.interval*2:group.recipe.interval,remaining=Math.max(0,group.remainingMs||0);
+  group.startedAt=performance.now()-(interval-remaining);group.paused=false;group.remainingMs=0;group.timer=setTimeout(group.runTick,remaining);
+ }
 }
 function bindCard(c){
  let timer=null,press=null,dragging=false,moved=false,dragGroup=[],dragOrigins=[],dragPreview=null,previewOffset={x:0,y:0};
@@ -124,6 +142,7 @@ function bindCard(c){
    dragGroup=connected.sort((a,b)=>a.z-b.z);
    if(!dragGroup.includes(c))dragGroup.unshift(c);
    dragOrigins=dragGroup.map(card=>({card,x:card.x,y:card.y}));
+   pauseGroupsForCards(dragGroup);
    dragPreview=c.el.cloneNode(true);dragPreview.id='dragPreview';
    const cardRect=c.el.getBoundingClientRect();previewOffset={x:e.clientX-cardRect.left,y:e.clientY-cardRect.top};
    dragPreview.style.width=c.el.offsetWidth+'px';dragPreview.style.height=c.el.offsetHeight+'px';dragPreview.style.transform='scale('+scale+')';dragPreview.style.transformOrigin='top left';dragPreview.style.left=cardRect.left+'px';dragPreview.style.top=cardRect.top+'px';document.body.appendChild(dragPreview);c.el.style.visibility='hidden';
@@ -141,7 +160,7 @@ function bindCard(c){
    const dx=(e.clientX-press.x)/scale,dy=(e.clientY-press.y)/scale;
    dragOrigins.forEach(origin=>{origin.card.x=origin.x+dx;origin.card.y=origin.y+dy;renderCard(origin.card);});
    if(dragPreview){dragPreview.style.left=(e.clientX-previewOffset.x)+'px';dragPreview.style.top=(e.clientY-previewOffset.y)+'px';dragPreview.classList.toggle('over-sell',sellHit(e.clientX,e.clientY));}
-   stopInvalidGroups();checkSell(e.clientX,e.clientY,dragGroup);
+   checkSell(e.clientX,e.clientY,dragGroup);
   }
  });
  const end=e=>{
@@ -162,7 +181,8 @@ function bindCard(c){
      dragGroup.forEach(card=>{if(card!==c){card.x+=snapDx;card.y+=snapDy;}});
     }
     dragGroup.forEach(renderCard);
-    stopInvalidGroups();detectRecipes();
+    normalizeCardDepth();
+    stopInvalidGroups();resumePausedGroups();detectRecipes();
    }
   }else if(!moved){selected=c.id;renderAll();say('카드를 이동하려면 잠시 길게 눌러 주세요.');}
   press=null;dragging=false;dragGroup=[];dragOrigins=[];sell.classList.remove('over');sell.querySelector('span').textContent='판매';
@@ -278,39 +298,45 @@ function updateRecipeProgress(){for(const group of groups.values())updateOneReci
 function findExactRecipeCards(recipe){
  const required=new Map();
  recipe.needs.forEach(name=>required.set(name,(required.get(name)||0)+1));
- const anchorName=recipe.needs[0],checked=new Set();
+ const anchorName=recipe.needs[0],checked=new Set(),results=[],seen=new Set();
  for(const anchor of cards){
   if(anchor.name!==anchorName||checked.has(anchor))continue;
   const component=new Set([anchor]),queue=[anchor];
   for(let index=0;index<queue.length;index++){
    const current=queue[index];
-   for(const card of cards){
-    if(component.has(card))continue;
-    if(cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}
-   }
+   for(const card of cards){if(!component.has(card)&&cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}}
   }
   component.forEach(card=>checked.add(card));
-  if(component.size!==recipe.needs.length)continue;
-  const counts=new Map();
-  component.forEach(card=>counts.set(card.name,(counts.get(card.name)||0)+1));
-  if(counts.size!==required.size)continue;
-  let matches=true;
-  for(const [name,count] of required){if(counts.get(name)!==count){matches=false;break;}}
-  if(matches&&recipeIsConnected([...component]))return [...component];
+  const pools=new Map();
+  for(const [name,count] of required){const pool=[...component].filter(card=>card.name===name);if(pool.length<count){pools.clear();break;}pools.set(name,pool);}
+  if(!pools.size)continue;
+  const names=[...required.keys()],chosen=[];
+  const collect=index=>{
+   if(index===names.length){
+    const candidate=[...chosen];if(!recipeIsExactStack(candidate))return;
+    const sig=candidate.map(card=>card.id).sort((a,b)=>a-b).join(',');
+    if(!seen.has(sig)){seen.add(sig);results.push(candidate);}return;
+   }
+   const name=names[index],pool=pools.get(name),needed=required.get(name);
+   const pick=(start,left)=>{if(left===0){collect(index+1);return;}for(let i=start;i<=pool.length-left;i++){chosen.push(pool[i]);pick(i+1,left-1);chosen.pop();}};
+   pick(0,needed);
+  };
+  collect(0);
  }
- return null;
+ return results;
 }
 function findOpenOutputSlot(group,lane,x,baseY){
  let slot=0;
- while(cards.some(card=>card.outputGroup===group&&card.outputLane===lane&&Math.abs(card.x-x)<12&&Math.abs(card.y-(baseY+card.outputSlot*57))<12))slot++;
+ while(cards.some(card=>card.outputGroupId===group.outputGroupId&&card.outputLane===lane&&Math.abs(card.x-x)<12&&Math.abs(card.y-(baseY+slot*57))<12))slot++;
  return slot;
 }
 function detectRecipes(){
  for(const recipe of recipes){
-  const chosen=findExactRecipeCards(recipe);
-  if(!chosen)continue;
+  const candidates=findExactRecipeCards(recipe);
+  for(const chosen of candidates){
+  if(!chosen.every(card=>cards.includes(card))||!recipeIsExactStack(chosen))continue;
   if(recipe.merge){
-   const signature=recipe.key;
+   const signature=recipe.key+'#'+chosen.map(c=>c.id).sort((a,b)=>a-b).join(',');
    if(recipe.interval){
     if(groups.has(signature))continue;
     const x=chosen.reduce((sum,c)=>sum+c.x,0)/chosen.length;
@@ -321,7 +347,7 @@ function detectRecipes(){
     groups.set(signature,group);createRecipeProgress(group);
     const workInterval=person&&person.health<4?recipe.interval*2:recipe.interval;
     say(recipe.result+' 제작 시작 · '+(workInterval/1000)+'초');
-    group.timer=setTimeout(()=>{
+    group.runTick=()=>{
      if(!groups.has(signature))return;
      if(!group.chosen.every(c=>cards.includes(c))||!recipeIsExactStack(group.chosen)){
       removeGroupVisuals(group);groups.delete(signature);return;
@@ -345,7 +371,8 @@ function detectRecipes(){
      removeGroupVisuals(group);groups.delete(signature);stopInvalidGroups();
      addCard(recipe.result,x,y,{remaining:10});
      say(recipe.result+' 카드 완성! 체력 -'+(recipe.healthCost||0));
-    },workInterval);
+    };
+    group.timer=setTimeout(group.runTick,workInterval);
     continue;
    }
    const x=chosen.reduce((sum,c)=>sum+c.x,0)/chosen.length;
@@ -356,9 +383,10 @@ function detectRecipes(){
    say(recipe.result+' 카드 완성!');
    continue;
   }
-  const signature=recipe.key;if(groups.has(signature))continue;
+  const signature=recipe.key+'#'+chosen.map(c=>c.id).sort((a,b)=>a-b).join(',');
+  if(groups.has(signature))continue;
   const person=chosen.find(c=>c.kind==='person')||null;
-  const group={recipe,chosen,person,produced:0,timer:null,startedAt:performance.now(),runTick:null,connectors:[]};groups.set(signature,group);
+  const group={recipe,chosen,person,produced:0,timer:null,startedAt:performance.now(),runTick:null,connectors:[],outputGroupId:signature};groups.set(signature,group);
   createRecipeProgress(group);
   say(recipe.result+' 생산 조합 발견!');
   const tick=()=>{
@@ -375,20 +403,19 @@ function detectRecipes(){
    consumedCards.forEach(resource=>{resource.remaining--;renderCard(resource);});
    const minX=Math.min(...chosen.map(c=>c.x)),maxX=Math.max(...chosen.map(c=>c.x)),maxY=Math.max(...chosen.map(c=>c.y));
    const outputX=(minX+maxX+126)/2-63,connectorTop=maxY+164,connectorHeight=34,outputBaseY=connectorTop+connectorHeight;
-   if(group.outputBaseY===undefined)group.outputBaseY=outputBaseY;
    const outputCount=recipe.lumberjack?(Math.random()<0.5?1:2):1;
    const outputName=recipe.oreMining?(Math.random()<0.7?'철':'강철'):recipe.result;
    for(let outputIndex=0;outputIndex<outputCount;outputIndex++){
-    const outputSlot=findOpenOutputSlot(group,'main',outputX,group.outputBaseY),outputY=group.outputBaseY+outputSlot*57;
-    const output=addCard(outputName,outputX,outputY,{remaining:null,output:true,outputGroup:group,outputLane:'main',outputSlot});
+    const outputSlot=findOpenOutputSlot(group,'main',outputX,outputBaseY),outputY=outputBaseY+outputSlot*57;
+    const output=addCard(outputName,outputX,outputY,{remaining:null,output:true,outputGroupId:group.outputGroupId,outputLane:'main',outputSlot});
     const connector=document.createElement('div');connector.className='recipe-connector';
     connector.style.left=(outputX+62)+'px';connector.style.top=connectorTop+'px';
     connector.style.height=connectorHeight+'px';connector.style.zIndex=String(output.z-1);world.appendChild(connector);group.connectors.push(connector);
    }
    group.produced+=outputCount;
    if(recipe.grain&&Math.random()<0.7){
-    const seedX=outputX+136,seedSlot=findOpenOutputSlot(group,'seed',seedX,group.outputBaseY),seedY=group.outputBaseY+seedSlot*57;
-    const seed=addCard('씨앗',seedX,seedY,{remaining:null,output:true,outputGroup:group,outputLane:'seed',outputSlot:seedSlot});
+    const seedX=outputX+136,seedSlot=findOpenOutputSlot(group,'seed',seedX,outputBaseY),seedY=outputBaseY+seedSlot*57;
+    const seed=addCard('씨앗',seedX,seedY,{remaining:null,output:true,outputGroupId:group.outputGroupId,outputLane:'seed',outputSlot:seedSlot});
     const seedConnector=document.createElement('div');seedConnector.className='recipe-connector';
     seedConnector.style.left=(seedX+62)+'px';seedConnector.style.top=connectorTop+'px';
     seedConnector.style.height=connectorHeight+'px';seedConnector.style.zIndex=String(seed.z-1);world.appendChild(seedConnector);group.connectors.push(seedConnector);
@@ -439,6 +466,7 @@ function detectRecipes(){
    const firstInterval=group.person&&group.person.health<4?recipe.interval*2:recipe.interval;
    group.timer=setTimeout(tick,firstInterval);
   }else{group.timer=null;updateOneRecipeProgress(group);}
+  }
  }
 }
 function drawShop(){
