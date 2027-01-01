@@ -228,7 +228,7 @@ function recipeIsConnected(chosen){
  return sorted.every((c,i)=>{
   if(i===0)return true;
   const prev=sorted[i-1],dx=Math.abs(c.x-prev.x),dy=c.y-prev.y;
-  return dx<=52&&dy>=55&&dy<=150;
+  return dx<=52&&dy>=55&&dy<=150&&c.z>prev.z;
  });
 }
 function recipeIsExactStack(chosen){
