@@ -369,7 +369,6 @@ function detectRecipes(){
    const minX=Math.min(...chosen.map(c=>c.x)),maxX=Math.max(...chosen.map(c=>c.x)),maxY=Math.max(...chosen.map(c=>c.y));
    const outputX=(minX+maxX+126)/2-63,connectorTop=maxY+164,connectorHeight=34,outputBaseY=connectorTop+connectorHeight;
    if(group.outputBaseY===undefined)group.outputBaseY=outputBaseY;
-   const outputSlot=findOpenOutputSlot(group,'main',outputX,group.outputBaseY),outputY=group.outputBaseY+outputSlot*57;
    const outputCount=recipe.lumberjack?(Math.random()<0.5?1:2):1;
    const outputName=recipe.oreMining?(Math.random()<0.7?'철':'강철'):recipe.result;
    for(let outputIndex=0;outputIndex<outputCount;outputIndex++){
@@ -443,7 +442,7 @@ function drawShop(){
   '과일나무':'사람과 채집을 조합하면 6초마다 과일을 생산합니다. 10회 수확하면 나무가 됩니다.',
   '사람':'자원 생산과 다양한 조합에 필요한 기본 카드입니다. 작업할 때 체력을 소모합니다.',
   '채집':'사람과 곡식을 조합해 식량을 얻습니다. 곡식 채집에 7회 사용하면 소멸하며, 과일나무 수확에도 사용할 수 있습니다.',
-  '제작':'막대기와 석재를 조합해 도끼를 제작하는 데 사용합니다.',
+  '제작':'막대기와 석재로 돌도끼, 철로 철도끼, 돌로 돌곡괭이, 강철로 철곡괭이를 제작하는 데 사용합니다.',
   '농사':'사람 또는 농사꾼과 과일을 조합해 과일나무를 만듭니다.',
   '숙련':'사람 및 농사와 조합해 농사꾼을, 사람 및 철도끼와 조합해 나무꾼을 만드는 데 사용합니다.',
   '철광석':'사람과 돌곡괭이로 20초마다 채굴합니다. 철 70%, 강철 30% 확률로 하나만 생산합니다. 총 5회 채굴할 수 있습니다.'
