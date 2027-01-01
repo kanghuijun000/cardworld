@@ -122,7 +122,7 @@ function bindCard(c){
   timer=setTimeout(()=>{
    dragging=true;selected=c.id;
    const connected=getConnectedStackCards(c);
-   dragGroup=connected.filter(card=>card.z>=c.z).sort((a,b)=>a.z-b.z);
+   dragGroup=connected.sort((a,b)=>a.z-b.z);
    if(!dragGroup.includes(c))dragGroup.unshift(c);
    dragOrigins=dragGroup.map(card=>({card,x:card.x,y:card.y}));
    dragPreview=c.el.cloneNode(true);dragPreview.id='dragPreview';
