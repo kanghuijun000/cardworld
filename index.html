@@ -105,10 +105,10 @@ function bringFront(c){c.z=++z;renderCard(c)}
 function getConnectedStackCards(startCard){
  if(startCard.output)return [startCard];
  const component=new Set([startCard]),queue=[startCard];
- while(queue.length){
-  const current=queue.shift();
+ for(let index=0;index<queue.length;index++){
+  const current=queue[index];
   for(const card of cards){
-   if(component.has(card)||card.output)continue;
+   if(component.has(card)||card.output||card.y>=current.y)continue;
    if(cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}
   }
  }
@@ -277,21 +277,29 @@ function updateOneRecipeProgress(group){
 }
 function updateRecipeProgress(){for(const group of groups.values())updateOneRecipeProgress(group)}
 function findExactRecipeCards(recipe){
- const candidates=recipe.needs.map(name=>cards.filter(card=>card.name===name));
- if(candidates.some(list=>list.length===0))return null;
- const chosen=[];
- function search(index){
-  if(index===candidates.length)return recipeIsExactStack(chosen)?[...chosen]:null;
-  for(const card of candidates[index]){
-   if(chosen.includes(card))continue;
-   chosen.push(card);
-   const result=search(index+1);
-   if(result)return result;
-   chosen.pop();
+ const required=new Map();
+ recipe.needs.forEach(name=>required.set(name,(required.get(name)||0)+1));
+ const anchorName=recipe.needs[0],checked=new Set();
+ for(const anchor of cards){
+  if(anchor.output||anchor.name!==anchorName||checked.has(anchor))continue;
+  const component=new Set([anchor]),queue=[anchor];
+  for(let index=0;index<queue.length;index++){
+   const current=queue[index];
+   for(const card of cards){
+    if(card.output||component.has(card))continue;
+    if(cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}
+   }
   }
-  return null;
+  component.forEach(card=>checked.add(card));
+  if(component.size!==recipe.needs.length)continue;
+  const counts=new Map();
+  component.forEach(card=>counts.set(card.name,(counts.get(card.name)||0)+1));
+  if(counts.size!==required.size)continue;
+  let matches=true;
+  for(const [name,count] of required){if(counts.get(name)!==count){matches=false;break;}}
+  if(matches)return [...component];
  }
- return search(0);
+ return null;
 }
 function findOpenOutputSlot(group,lane,x,baseY){
  let slot=0;
