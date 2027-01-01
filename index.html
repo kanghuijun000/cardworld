@@ -11,8 +11,8 @@ button:active{transform:translateY(1px)}button:disabled{opacity:.38;cursor:not-a
 #app{height:100dvh;display:flex;flex-direction:column}
 header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 12px;background:transparent;border:0;z-index:5;pointer-events:none}header>*{pointer-events:auto}
 .gold{color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums;font-size:18px;padding:8px 2px}
-#sell{width:var(--card-w);height:var(--card-h);flex:0 0 var(--card-w);border:1.5px dashed #c2a66a;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:9px;background:linear-gradient(155deg,#39483e,#26332c 75%);box-shadow:0 8px 20px #0008;color:#f6d995;font-weight:750;text-align:center;transition:background .15s,border-color .15s,box-shadow .15s}
-#sell span{font-size:13px;line-height:1.35}#sell.over{background:#66502b;border-color:#ffe09a;box-shadow:0 0 0 3px #f2c66d35,0 10px 24px #0009}
+#sell{width:88px;height:112px;flex:0 0 88px;border:1.5px dashed #c2a66a;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:9px;background:linear-gradient(155deg,#39483e,#26332c 75%);box-shadow:0 8px 20px #0008;color:#f6d995;font-weight:750;text-align:center;transition:background .15s,border-color .15s,box-shadow .15s}
+#sell span{font-size:12px;line-height:1.35}#sell.over{background:#66502b;border-color:#ffe09a;box-shadow:0 0 0 3px #f2c66d35,0 10px 24px #0009}
 #workspace{position:relative;flex:1;overflow:hidden;touch-action:none;background-color:#19221e;background-image:radial-gradient(#425248 1px,transparent 1px);background-size:26px 26px}
 #world{position:absolute;left:0;top:0;width:10000px;height:10000px;transform-origin:0 0;will-change:transform}
  .card{position:absolute;width:var(--card-w);height:var(--card-h);border-radius:13px;border:1px solid #718477;background:linear-gradient(155deg,#39483e,#26332c 75%);box-shadow:0 8px 20px #0008;padding:9px;display:flex;flex-direction:column;gap:5px;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;transition:border-color .12s,box-shadow .12s}
@@ -21,8 +21,6 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 .card.dragging{cursor:grabbing;opacity:.93}
 #dragPreview{position:fixed;z-index:10000;pointer-events:none;transform:none;transition:none;opacity:1}
 #dragPreview.over-sell{opacity:.58;border-color:#ffe09a;box-shadow:0 0 0 3px #f2c66d55,0 10px 24px #000b}
-#dragPreview .sell-preview-price{display:none;margin-top:auto;padding:5px 7px;border-radius:7px;background:#18221e;color:#ffe09a;font-size:13px;font-weight:900;text-align:center;box-shadow:0 2px 7px #0008}
-#dragPreview.over-sell .sell-preview-price{display:block}
 .card .count{color:#f3d48b;font-size:10px;text-align:center}
 .recipe-connector{position:absolute;width:2px;background:linear-gradient(180deg,#d6bd78,#8fae91);box-shadow:0 0 5px #d6bd7866;pointer-events:none}
 .recipe-progress{position:absolute;z-index:1000;height:25px;pointer-events:none;display:flex;flex-direction:column;gap:3px;align-items:stretch;filter:drop-shadow(0 2px 4px #0009)}.recipe-progress-label{font-size:10px;line-height:11px;text-align:center;color:#f4e6bd;font-weight:800;text-shadow:0 1px 3px #000;background:#18221dcc;border-radius:5px;padding:1px 4px;align-self:center;white-space:nowrap}.recipe-progress-track{height:7px;border:1px solid #c7b27b;background:#18221e;border-radius:99px;overflow:hidden}.recipe-progress-fill{height:100%;width:0%;background:linear-gradient(90deg,#9bc78e,#f2cf7e);border-radius:99px;transition:width .05s linear}
@@ -38,7 +36,7 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 .note{grid-column:1/-1;color:#9eafa3;font-size:11px;line-height:1.5;padding:3px}
 #toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-12px);background:#26372c;border:1px solid #68806d;padding:10px 15px;border-radius:12px;opacity:0;pointer-events:none;transition:.2s;z-index:10;white-space:nowrap;font-size:13px}
 #toast.show{opacity:1;transform:translate(-50%,0)}
-@media(max-width:600px){:root{--card-w:112px;--card-h:148px}header{padding:8px;gap:7px}#sell{gap:8px;padding:8px}#sell span{font-size:12px}.gold{font-size:15px;padding:6px 2px}.card .emoji{font-size:32px}}
+@media(max-width:600px){:root{--card-w:112px;--card-h:148px}header{padding:8px;gap:7px}#sell{width:78px;height:100px;flex-basis:78px;gap:6px;padding:6px}#sell span{font-size:11px}.gold{font-size:15px;padding:6px 2px}.card .emoji{font-size:32px}}
 </style></head>
 <body><div id="app">
 <header><div id="sell" aria-label="판매 칸">🪙 <span>판매</span></div><div class="gold">◈ <span id="gold">100</span> G</div></header>
@@ -47,18 +45,18 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 <script>
 (()=>{
 const workspace=document.getElementById('workspace'),world=document.getElementById('world'),shop=document.getElementById('shop'),content=document.getElementById('shopContent'),goldEl=document.getElementById('gold'),sell=document.getElementById('sell'),toastEl=document.getElementById('toast');
-let gold=100,tab='resources',panX=-4700,panY=-4750,scale=1,z=1,nextId=1,selected=null,toastTimer;
+let gold=180,tab='resources',panX=-4700,panY=-4750,scale=1,z=1,nextId=1,selected=null,toastTimer;
 const cards=[];
 const maxRemainingByName={나무:5,돌:5,곡식:5,채집:7,과일나무:10,도끼:30};
 const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},도끼:{kind:'resource',emoji:'🪓',value:45},씨앗:{kind:'resource',emoji:'🌱',value:7},농사꾼:{kind:'person',emoji:'🧑‍🌾',value:65}};
 const catalog=[
- {name:'나무',kind:'resource',emoji:'🪵',price:120,value:70},
- {name:'과일',kind:'resource',emoji:'🍎',price:24,value:10},
+ {name:'나무',kind:'resource',emoji:'🪵',price:100,value:70},
+ {name:'과일',kind:'resource',emoji:'🍎',price:24,value:18},
  {name:'돌',kind:'resource',emoji:'🪨',price:32,value:15},
  {name:'곡식',kind:'resource',emoji:'🌾',price:20,value:9},
- {name:'목재',kind:'resource',emoji:'🪚',price:28,value:13},
+ {name:'목재',kind:'resource',emoji:'🪚',price:28,value:26},
  {name:'식량',kind:'resource',emoji:'🍞',price:36,value:16},
- {name:'과일나무',kind:'resource',emoji:'🌳',price:190,value:95},
+ {name:'과일나무',kind:'resource',emoji:'🌳',price:150,value:95},
  {name:'사람',kind:'person',emoji:'🧑‍🌾',price:65,value:35},
  {name:'채집',kind:'action',emoji:'🌿',price:40},
  {name:'제작',kind:'action',emoji:'🔨',price:50},
@@ -95,12 +93,12 @@ function addCard(name,x,y,opts={}){
 function renderCard(c){c.el.style.left=c.x+'px';c.el.style.top=c.y+'px';c.el.style.zIndex=c.z;c.el.querySelector('.foot').textContent=c.kind==='person'?'체력 '+c.health+'/10':c.remaining===null?'조합 공간':c.remaining>0?'남은 생산 '+c.remaining+'회':'소진';c.el.classList.toggle('selected',selected===c.id)}
 function bringFront(c){c.z=++z;renderCard(c)}
 function getConnectedStackCards(startCard){
+ if(startCard.output)return [startCard];
  const component=new Set([startCard]),queue=[startCard];
  while(queue.length){
   const current=queue.shift();
   for(const card of cards){
-   if(component.has(card))continue;
-   if(current.output&&card.output&&current.outputGroup&&current.outputGroup===card.outputGroup)continue;
+   if(component.has(card)||card.output)continue;
    if(cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}
   }
  }
@@ -119,7 +117,6 @@ function bindCard(c){
    dragOrigins=dragGroup.map(card=>({card,x:card.x,y:card.y}));
    dragPreview=c.el.cloneNode(true);dragPreview.id='dragPreview';
    const previewPrice=cardSellValue(c)>0?cardSellValue(c)+' G':'판매 불가';
-   const price=document.createElement('div');price.className='sell-preview-price';price.textContent='판매 가격 · '+previewPrice;dragPreview.appendChild(price);
    const cardRect=c.el.getBoundingClientRect();previewOffset={x:e.clientX-cardRect.left,y:e.clientY-cardRect.top};
    dragPreview.style.width=c.el.offsetWidth+'px';dragPreview.style.height=c.el.offsetHeight+'px';dragPreview.style.transform='scale('+scale+')';dragPreview.style.transformOrigin='top left';dragPreview.style.left=cardRect.left+'px';dragPreview.style.top=cardRect.top+'px';document.body.appendChild(dragPreview);c.el.style.visibility='hidden';
    dragGroup.forEach(card=>card.el.classList.add('dragging'));
@@ -135,7 +132,7 @@ function bindCard(c){
    moved=true;
    const dx=(e.clientX-press.x)/scale,dy=(e.clientY-press.y)/scale;
    dragOrigins.forEach(origin=>{origin.card.x=origin.x+dx;origin.card.y=origin.y+dy;renderCard(origin.card);});
-   if(dragPreview){dragPreview.style.left=(e.clientX-previewOffset.x)+'px';dragPreview.style.top=(e.clientY-previewOffset.y)+'px';const over=sellHit(e.clientX,e.clientY);dragPreview.classList.toggle('over-sell',over);const total=dragGroup.reduce((sum,card)=>sum+cardSellValue(card),0);dragPreview.querySelector('.sell-preview-price').textContent=total>0?'총 '+total+' G':'판매 불가';}
+   if(dragPreview){dragPreview.style.left=(e.clientX-previewOffset.x)+'px';dragPreview.style.top=(e.clientY-previewOffset.y)+'px';dragPreview.classList.toggle('over-sell',sellHit(e.clientX,e.clientY));}
    stopInvalidGroups();checkSell(e.clientX,e.clientY,dragGroup);
   }
  });
@@ -327,7 +324,8 @@ function detectRecipes(){
       detectRecipes();
       return;
      }
-     for(const c of chosen){c.el.remove();cards.splice(cards.indexOf(c),1);}
+     const retainedPerson=recipe.result==='과일나무'?person:null;
+     for(const c of chosen){if(c===retainedPerson)continue;c.el.remove();cards.splice(cards.indexOf(c),1);}
      removeGroupVisuals(group);groups.delete(signature);stopInvalidGroups();
      addCard(recipe.result,x,y,{remaining:10});
      say(recipe.result+' 카드 완성! 체력 -'+(recipe.healthCost||0));
