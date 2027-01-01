@@ -108,7 +108,7 @@ function getConnectedStackCards(startCard){
  for(let index=0;index<queue.length;index++){
   const current=queue[index];
   for(const card of cards){
-   if(component.has(card)||card.output||card.y>=current.y)continue;
+   if(component.has(card)||card.output||card.z<=current.z)continue;
    if(cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}
   }
  }
