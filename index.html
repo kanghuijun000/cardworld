@@ -259,14 +259,13 @@ function recipeIsConnected(chosen){
 }
 function recipeIsExactStack(chosen){
  if(!recipeIsConnected(chosen))return false;
- const component=new Set([chosen[0]]),queue=[chosen[0]];
+ const visited=new Set([chosen[0]]),component=new Set([chosen[0]]),queue=[chosen[0]];
  while(queue.length){
   const current=queue.shift();
   for(const card of cards){
-   if(card.output&&!chosen.includes(card))continue;
-   if(!component.has(card)&&cardsAreAdjacent(current,card)){
-    component.add(card);queue.push(card);
-   }
+   if(visited.has(card)||!cardsAreAdjacent(current,card))continue;
+   visited.add(card);queue.push(card);
+   if(!card.output||chosen.includes(card))component.add(card);
   }
  }
  return component.size===chosen.length&&chosen.every(card=>component.has(card));
@@ -308,12 +307,16 @@ function findExactRecipeCards(recipe){
  const anchorName=recipe.needs[0],checked=new Set(),results=[],seen=new Set();
  for(const anchor of cards){
   if(anchor.name!==anchorName||checked.has(anchor))continue;
-  const component=new Set([anchor]),queue=[anchor];
+  const visited=new Set([anchor]),component=new Set([anchor]),queue=[anchor];
   for(let index=0;index<queue.length;index++){
    const current=queue[index];
-   for(const card of cards){if(card.output&&!required.has(card.name))continue;if(!component.has(card)&&cardsAreAdjacent(current,card)){component.add(card);queue.push(card);}}
+   for(const card of cards){
+    if(visited.has(card)||!cardsAreAdjacent(current,card))continue;
+    visited.add(card);queue.push(card);
+    if(!card.output||required.has(card.name))component.add(card);
+   }
   }
-  component.forEach(card=>checked.add(card));
+  visited.forEach(card=>checked.add(card));
   const pools=new Map();
   for(const [name,count] of required){const pool=[...component].filter(card=>card.name===name);if(pool.length<count){pools.clear();break;}pools.set(name,pool);}
   if(!pools.size)continue;
