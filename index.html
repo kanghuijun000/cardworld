@@ -47,8 +47,8 @@ header{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-star
 const workspace=document.getElementById('workspace'),world=document.getElementById('world'),shop=document.getElementById('shop'),content=document.getElementById('shopContent'),goldEl=document.getElementById('gold'),sell=document.getElementById('sell'),toastEl=document.getElementById('toast');
 let gold=180,tab='resources',panX=-4700,panY=-4750,scale=1,z=1,nextId=1,selected=null,toastTimer;
 const cards=[];
-const maxRemainingByName={나무:5,돌:5,곡식:5,채집:7,과일나무:10,도끼:30};
-const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},도끼:{kind:'resource',emoji:'🪓',value:45},씨앗:{kind:'resource',emoji:'🌱',value:7},농사꾼:{kind:'person',emoji:'🧑‍🌾',value:65}};
+const maxRemainingByName={나무:5,돌:5,곡식:5,채집:7,과일나무:10,철광석:5,돌도끼:30,철도끼:80,돌곡괭이:30,철곡괭이:80};
+const derivedDefinitions={석재:{kind:'resource',emoji:'🧱',value:18},막대기:{kind:'resource',emoji:'🥢',value:12},돌도끼:{kind:'resource',emoji:'🪓',value:45},철도끼:{kind:'resource',emoji:'⚒️',value:100},돌곡괭이:{kind:'resource',emoji:'⛏️',value:40},철곡괭이:{kind:'resource',emoji:'⛏️',value:90},철:{kind:'resource',emoji:'🔩',value:45},강철:{kind:'resource',emoji:'⚙️',value:85},씨앗:{kind:'resource',emoji:'🌱',value:7},농사꾼:{kind:'person',emoji:'🧑‍🌾',value:65},나무꾼:{kind:'person',emoji:'🪓',value:85}};
 const catalog=[
  {name:'나무',kind:'resource',emoji:'🪵',price:100,value:70},
  {name:'과일',kind:'resource',emoji:'🍎',price:24,value:18},
@@ -61,7 +61,8 @@ const catalog=[
  {name:'채집',kind:'action',emoji:'🌿',price:40},
  {name:'제작',kind:'action',emoji:'🔨',price:50},
  {name:'농사',kind:'action',emoji:'🌱',price:55},
- {name:'숙련',kind:'action',emoji:'📚',price:50}
+ {name:'철광석',kind:'resource',emoji:'⛏️',price:55,value:30},
+ {name:'숙련',kind:'action',emoji:'📚',price:75}
 ];
 const recipes=[
  {key:'농사|사람|숙련',needs:['사람','숙련','농사'],result:'농사꾼',merge:true},
@@ -72,8 +73,17 @@ const recipes=[
  {key:'나무|사람',needs:['나무','사람'],result:'목재',interval:5000,wood:true},
  {key:'돌|사람',needs:['돌','사람'],result:'석재',interval:7000,stone:true},
  {key:'목재|사람',needs:['목재','사람'],result:'막대기',interval:3000,consume:'목재'},
- {key:'막대기|석재|제작',needs:['막대기','석재','제작'],result:'도끼',merge:true},
- {key:'도끼|나무|사람',needs:['도끼','나무','사람'],result:'목재',interval:2500,wood:true,axe:true},
+ {key:'막대기|석재|제작',needs:['석재','막대기','제작'],result:'돌도끼',merge:true},
+ {key:'막대기|철|제작',needs:['철','막대기','제작'],result:'철도끼',merge:true},
+ {key:'막대기|돌|제작',needs:['돌','막대기','제작'],result:'돌곡괭이',merge:true},
+ {key:'강철|막대기|제작',needs:['강철','막대기','제작'],result:'철곡괭이',merge:true},
+ {key:'돌도끼|나무|사람',needs:['돌도끼','나무','사람'],result:'목재',interval:3500,wood:true,toolDurability:true,tool:'돌도끼'},
+ {key:'철도끼|나무|사람',needs:['철도끼','나무','사람'],result:'목재',interval:2000,wood:true,toolDurability:true,tool:'철도끼'},
+ {key:'돌곡괭이|돌|사람',needs:['돌곡괭이','돌','사람'],result:'석재',interval:4000,stone:true,toolDurability:true,tool:'돌곡괭이'},
+ {key:'철곡괭이|돌|사람',needs:['철곡괭이','돌','사람'],result:'석재',interval:2000,stone:true,toolDurability:true,tool:'철곡괭이'},
+ {key:'철광석|돌곡괭이|사람',needs:['철광석','사람','돌곡괭이'],result:'철',interval:20000,oreMining:true,toolDurability:true,tool:'돌곡괭이'},
+ {key:'철도끼|사람|숙련',needs:['사람','철도끼','숙련'],result:'나무꾼',merge:true},
+ {key:'나무|나무꾼',needs:['나무','나무꾼'],result:'목재',interval:1500,wood:true,lumberjack:true},
  {key:'곡식|사람|채집',needs:['곡식','사람','채집'],result:'식량',interval:6000,gathering:true,grain:true},
  {key:'곡식|농사꾼|채집',needs:['곡식','농사꾼','채집'],result:'식량',interval:6000,gathering:true,grain:true},
  {key:'과일나무|사람|채집',needs:['과일나무','사람','채집'],result:'과일',interval:6000,fruitTree:true}
@@ -181,7 +191,7 @@ function tryFeedPerson(food){
 }
 function sellHit(x,y){const r=sell.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom}
 function checkSell(x,y,group=[]){const over=sellHit(x,y);sell.classList.toggle('over',over);sell.querySelector('span').textContent=over?(()=>{const total=group.reduce((sum,card)=>sum+cardSellValue(card),0);return total>0?'총 '+total+' G':'판매 불가';})():'판매'}
-function cardSellValue(c){if(c.kind==='action')return 0;if(c.kind==='person')return c.name==='농사꾼'?65:c.name==='사람'?35:0;if(c.kind!=='resource')return 0;const def=catalog.find(v=>v.name===c.name)||derivedDefinitions[c.name];const baseValue=def?.value??0;return Number.isFinite(c.remaining)&&Number.isFinite(c.maxRemaining)&&c.maxRemaining>0?Math.round(baseValue*Math.max(0,c.remaining)/c.maxRemaining):baseValue;}
+function cardSellValue(c){if(c.kind==='action')return 0;if(c.kind==='person')return c.name==='농사꾼'?65:c.name==='나무꾼'?85:c.name==='사람'?35:0;if(c.kind!=='resource')return 0;const def=catalog.find(v=>v.name===c.name)||derivedDefinitions[c.name];const baseValue=def?.value??0;return Number.isFinite(c.remaining)&&Number.isFinite(c.maxRemaining)&&c.maxRemaining>0?Math.round(baseValue*Math.max(0,c.remaining)/c.maxRemaining):baseValue;}
 function sellCard(group){const targets=[...new Set(group)].filter(c=>cards.includes(c)&&cardSellValue(c)>0);if(!targets.length){say('판매할 수 있는 카드가 없습니다.');group.forEach(renderCard);return;}const total=targets.reduce((sum,c)=>sum+cardSellValue(c),0);targets.forEach(c=>{c.el.remove();cards.splice(cards.indexOf(c),1);});gold+=total;updateGold();drawShop();stopInvalidGroups();detectRecipes();say(targets.length+'장 판매 완료 · +'+total+' G');}
 function snapCard(card){
  const overlap=Math.round(164*.35),threshold=78;
@@ -350,7 +360,7 @@ function detectRecipes(){
     clearTimeout(group.timer);removeGroupVisuals(group);groups.delete(signature);return;
    }
    if(group.person&&group.person.health<=0){group.timer=null;updateOneRecipeProgress(group);return;}
-   const consumables=recipe.consume?[]:recipe.wood?['나무']:recipe.stone?['돌']:recipe.gathering&&!recipe.fruitTree?['채집',...(recipe.grain?['곡식']:[])]:[];
+   const consumables=recipe.consume?[]:recipe.wood?['나무']:recipe.oreMining?['철광석']:recipe.stone?['돌']:recipe.gathering&&!recipe.fruitTree?['채집',...(recipe.grain?['곡식']:[])]:[];
    const oneTimeResource=recipe.consume?chosen.find(c=>c.name===recipe.consume):null;
    if(recipe.consume&&!oneTimeResource){removeGroupVisuals(group);groups.delete(signature);return;}
    const consumedCards=consumables.map(name=>chosen.find(c=>c.name===name));
@@ -360,11 +370,16 @@ function detectRecipes(){
    const outputX=(minX+maxX+126)/2-63,connectorTop=maxY+164,connectorHeight=34,outputBaseY=connectorTop+connectorHeight;
    if(group.outputBaseY===undefined)group.outputBaseY=outputBaseY;
    const outputSlot=findOpenOutputSlot(group,'main',outputX,group.outputBaseY),outputY=group.outputBaseY+outputSlot*57;
-   const output=addCard(recipe.result,outputX,outputY,{remaining:null,output:true,outputGroup:group,outputLane:'main',outputSlot});
-   const connector=document.createElement('div');connector.className='recipe-connector';
-   connector.style.left=(outputX+62)+'px';connector.style.top=connectorTop+'px';
-   connector.style.height=connectorHeight+'px';connector.style.zIndex=String(output.z-1);world.appendChild(connector);group.connectors.push(connector);
-   group.produced++;
+   const outputCount=recipe.lumberjack?(Math.random()<0.5?1:2):1;
+   const outputName=recipe.oreMining?(Math.random()<0.7?'철':'강철'):recipe.result;
+   for(let outputIndex=0;outputIndex<outputCount;outputIndex++){
+    const outputSlot=findOpenOutputSlot(group,'main',outputX,group.outputBaseY),outputY=group.outputBaseY+outputSlot*57;
+    const output=addCard(outputName,outputX,outputY,{remaining:null,output:true,outputGroup:group,outputLane:'main',outputSlot});
+    const connector=document.createElement('div');connector.className='recipe-connector';
+    connector.style.left=(outputX+62)+'px';connector.style.top=connectorTop+'px';
+    connector.style.height=connectorHeight+'px';connector.style.zIndex=String(output.z-1);world.appendChild(connector);group.connectors.push(connector);
+   }
+   group.produced+=outputCount;
    if(recipe.grain&&Math.random()<0.7){
     const seedX=outputX+136,seedSlot=findOpenOutputSlot(group,'seed',seedX,group.outputBaseY),seedY=group.outputBaseY+seedSlot*57;
     const seed=addCard('씨앗',seedX,seedY,{remaining:null,output:true,outputGroup:group,outputLane:'seed',outputSlot:seedSlot});
@@ -372,18 +387,18 @@ function detectRecipes(){
     seedConnector.style.left=(seedX+62)+'px';seedConnector.style.top=connectorTop+'px';
     seedConnector.style.height=connectorHeight+'px';seedConnector.style.zIndex=String(seed.z-1);world.appendChild(seedConnector);group.connectors.push(seedConnector);
    }
-   if(group.person){group.person.health=Math.max(0,group.person.health-1);renderCard(group.person);}
+   if(group.person){group.person.health=Math.max(0,group.person.health-(recipe.lumberjack?0.5:1));renderCard(group.person);}
    if(oneTimeResource){
     oneTimeResource.el.remove();cards.splice(cards.indexOf(oneTimeResource),1);
     removeGroupVisuals(group);groups.delete(signature);
     say(oneTimeResource.name+' 카드가 소모되어 '+recipe.result+'을 생산했습니다.');
     return;
    }
-   if(recipe.axe){
-    const axe=chosen.find(c=>c.name==='도끼');
-    if(!axe||axe.remaining<=0){removeGroupVisuals(group);groups.delete(signature);return;}
-    axe.remaining--;renderCard(axe);
-    if(axe.remaining===0){axe.el.remove();cards.splice(cards.indexOf(axe),1);removeGroupVisuals(group);groups.delete(signature);say('도끼가 30회 사용되어 부서졌습니다.');return;}
+   if(recipe.toolDurability){
+    const tool=chosen.find(c=>c.name===recipe.tool);
+    if(!tool||tool.remaining<=0){removeGroupVisuals(group);groups.delete(signature);return;}
+    tool.remaining--;renderCard(tool);
+    if(tool.remaining===0){tool.el.remove();cards.splice(cards.indexOf(tool),1);removeGroupVisuals(group);groups.delete(signature);say(tool.name+'의 내구도가 소진되어 부서졌습니다.');return;}
    }
    if(recipe.fruitTree){
     const fruitTree=chosen.find(c=>c.name==='과일나무');
@@ -430,7 +445,8 @@ function drawShop(){
   '채집':'사람과 곡식을 조합해 식량을 얻습니다. 곡식 채집에 7회 사용하면 소멸하며, 과일나무 수확에도 사용할 수 있습니다.',
   '제작':'막대기와 석재를 조합해 도끼를 제작하는 데 사용합니다.',
   '농사':'사람 또는 농사꾼과 과일을 조합해 과일나무를 만듭니다.',
-  '숙련':'사람 및 농사와 조합해 농사꾼을 만드는 데 사용합니다.'
+  '숙련':'사람 및 농사와 조합해 농사꾼을, 사람 및 철도끼와 조합해 나무꾼을 만드는 데 사용합니다.',
+  '철광석':'사람과 돌곡괭이로 20초마다 채굴합니다. 철 70%, 강철 30% 확률로 하나만 생산합니다. 총 5회 채굴할 수 있습니다.'
  };
  items.forEach(item=>{
   const box=document.createElement('div');box.className='shop-card';
