@@ -17,6 +17,14 @@ test('starts with the expected three cards and core interface', async ({ page })
   await expect(page.locator('.card .name')).toHaveText(['사람', '나무', '곡식']);
   await expect(page.locator('#gold')).toHaveText('180');
   await expect(page.locator('#sell')).toBeVisible();
+  const workspace = await page.locator('#workspace').boundingBox();
+  for (const card of await page.locator('.card').all()) {
+    const bounds = await card.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(workspace.x);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(workspace.x + workspace.width);
+    expect(bounds.y).toBeGreaterThanOrEqual(workspace.y);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(workspace.y + workspace.height);
+  }
 });
 
 test('shop opens, displays resources, and purchases a card', async ({ page }) => {
@@ -47,15 +55,13 @@ test('shop item description toggles without purchasing', async ({ page }) => {
 
 test('long-press drag can sell a single card', async ({ page }) => {
   const target = page.locator('.card').filter({
-    has: page.locator('.name').getByText('곡식', { exact: true })
+    has: page.locator('.name').getByText('사람', { exact: true })
   });
   const source = await target.boundingBox();
   const destination = await page.locator('#sell').boundingBox();
   expect(source).not.toBeNull();
   expect(destination).not.toBeNull();
 
-  const hit = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); return { tag: el?.tagName, className: el?.className, text: el?.textContent?.trim() }; }, { x: source.x + source.width / 2, y: source.y + source.height / 2 });
-  console.log('CARD_POINTER_HIT', JSON.stringify({ hit, source, viewport: await page.evaluate(() => ({ width: innerWidth, height: innerHeight })) }));
   await target.hover();
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await target.evaluate(el => { el.addEventListener('pointerdown', () => { el.dataset.testPointerDown = 'received'; }, { once: true }); });
@@ -73,6 +79,6 @@ test('long-press drag can sell a single card', async ({ page }) => {
   await page.mouse.up();
 
   await expect(page.locator('.card')).toHaveCount(2);
-  await expect(page.locator('.card .name')).not.toContainText('곡식');
-  await expect(page.locator('#gold')).toHaveText('189');
+  await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(0);
+  await expect(page.locator('#gold')).toHaveText('215');
 });
