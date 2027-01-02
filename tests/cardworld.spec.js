@@ -55,7 +55,7 @@ test('long-press drag can sell a single card', async ({ page }) => {
   expect(destination).not.toBeNull();
 
   const hit = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); return { tag: el?.tagName, className: el?.className, text: el?.textContent?.trim() }; }, { x: source.x + source.width / 2, y: source.y + source.height / 2 });
-  console.log('CARD_POINTER_HIT', JSON.stringify(hit));
+  console.log('CARD_POINTER_HIT', JSON.stringify({ hit, source, viewport: await page.evaluate(() => ({ width: innerWidth, height: innerHeight })) }));
   await target.hover();
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await target.evaluate(el => { el.addEventListener('pointerdown', () => { el.dataset.testPointerDown = 'received'; }, { once: true }); });
