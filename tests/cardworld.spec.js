@@ -1,5 +1,27 @@
 const { test, expect } = require('@playwright/test');
 
+async function longPressStack(page, sourceName, destinationName) {
+  const source = page.locator('.card').filter({
+    has: page.locator('.name').getByText(sourceName, { exact: true })
+  });
+  const destination = page.locator('.card').filter({
+    has: page.locator('.name').getByText(destinationName, { exact: true })
+  });
+  const destinationBox = await destination.boundingBox();
+  expect(await source.count()).toBe(1);
+  expect(destinationBox).not.toBeNull();
+
+  await source.hover();
+  await page.mouse.down();
+  await expect(page.locator('#dragPreview')).toBeVisible({ timeout: 2000 });
+  await page.mouse.move(
+    destinationBox.x + destinationBox.width / 2,
+    destinationBox.y + destinationBox.height / 2 + 57.4,
+    { steps: 12 }
+  );
+  await page.mouse.up();
+}
+
 test.beforeEach(async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -81,4 +103,33 @@ test('long-press drag can sell a single card', async ({ page }) => {
   await expect(page.locator('.card')).toHaveCount(2);
   await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(0);
   await expect(page.locator('#gold')).toHaveText('215');
+});
+
+
+test('person plus wood produces one lumber card after the real production interval', async ({ page }) => {
+  await longPressStack(page, '사람', '나무');
+  await expect(page.locator('.recipe-progress')).toHaveCount(1);
+  await expect(page.locator('.card .name').filter({ hasText: /^목재$/ })).toHaveCount(1, { timeout: 7000 });
+  await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(1);
+  await expect(page.locator('.card .name').filter({ hasText: /^나무$/ })).toHaveCount(1);
+});
+
+test('an extra connected card invalidates the active recipe before production', async ({ page }) => {
+  await longPressStack(page, '사람', '나무');
+  await expect(page.locator('.recipe-progress')).toHaveCount(1);
+  await longPressStack(page, '곡식', '사람');
+  await expect(page.locator('.recipe-progress')).toHaveCount(0);
+  await page.waitForTimeout(5500);
+  await expect(page.locator('.card .name').filter({ hasText: /^목재$/ })).toHaveCount(0);
+  await expect(page.locator('.card .name').filter({ hasText: /^나무$/ })).toHaveCount(1);
+});
+
+test('wood is deleted after five production cycles while the person remains', async ({ page }) => {
+  await longPressStack(page, '사람', '나무');
+  const wood = page.locator('.card .name').filter({ hasText: /^나무$/ });
+  await expect(wood).toHaveCount(1);
+  await expect(wood).toHaveCount(0, { timeout: 30000 });
+  await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(1);
+  await expect(page.locator('.card .name').filter({ hasText: /^목재$/ })).toHaveCount(5);
+  await expect(page.locator('.recipe-progress')).toHaveCount(0);
 });
