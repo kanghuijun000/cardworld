@@ -274,7 +274,7 @@ function recipeIsExactStack(chosen){
   for(const card of cards){
    if(visited.has(card)||!cardsAreAdjacent(current,card))continue;
    visited.add(card);queue.push(card);
-   if(!card.output||chosen.includes(card))component.add(card);
+   component.add(card);
   }
  }
  return component.size===chosen.length&&chosen.every(card=>component.has(card));
@@ -322,7 +322,7 @@ function findExactRecipeCards(recipe){
    for(const card of cards){
     if(visited.has(card)||!cardsAreAdjacent(current,card))continue;
     visited.add(card);queue.push(card);
-    if(!card.output||required.has(card.name))component.add(card);
+    component.add(card);
    }
   }
   visited.forEach(card=>checked.add(card));
