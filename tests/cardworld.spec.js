@@ -148,7 +148,12 @@ async function buyFromShop(page, name) {
   }
   await expect(item).toHaveCount(1);
   await item.getByRole('button', { name: /구매/ }).click();
-  await expect(page.locator('.card .name').filter({ hasText: new RegExp('^' + name + '
+  await expect(page.locator('.card').filter({
+    has: page.locator('.name').getByText(name, { exact: true })
+  })).toHaveCount(1);
+  await page.getByRole('button', { name: /상점 닫기/ }).click();
+  await expect(page.locator('#shop')).not.toHaveClass(/open/);
+}
 
 test('stone mining produces five stone blocks and deletes the depleted stone card', async ({ page }) => {
   await buyFromShop(page, '돌');
