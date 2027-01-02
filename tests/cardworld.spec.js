@@ -151,7 +151,7 @@ async function buyFromShop(page, name) {
   await expect(page.locator('.card').filter({
     has: page.locator('.name').getByText(name, { exact: true })
   })).toHaveCount(1);
-  await page.getByRole('button', { name: /상점 닫기/ }).click();
+  await page.locator('#closeShop').click();
   await expect(page.locator('#shop')).not.toHaveClass(/open/);
 }
 
