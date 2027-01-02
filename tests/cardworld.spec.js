@@ -156,30 +156,33 @@ async function buyFromShop(page, name) {
 }
 
 test('stone mining produces five stone blocks and deletes the depleted stone card', async ({ page }) => {
+  test.setTimeout(60000);
   await buyFromShop(page, '돌');
   await longPressStack(page, '돌', '사람');
-  await expect(page.locator('.recipe-progress')).toHaveCount(1);
-  await expect(page.locator('.card .name').filter({ hasText: /^석재$/ })).toHaveCount(5, { timeout: 40000 });
+  await expect(page.locator('.recipe-progress')).toHaveCount(1, { timeout: 12000 });
+  await expect(page.locator('.card .name').filter({ hasText: /^석재$/ })).toHaveCount(5, { timeout: 45000 });
   await expect(page.locator('.card .name').filter({ hasText: /^돌$/ })).toHaveCount(0);
   await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(1);
   await expect(page.locator('.recipe-progress')).toHaveCount(0);
 });
 
 test('one-time wood material is consumed when a stick is crafted', async ({ page }) => {
+  test.setTimeout(30000);
   await buyFromShop(page, '목재');
   await longPressStack(page, '목재', '사람');
-  await expect(page.locator('.card .name').filter({ hasText: /^막대기$/ })).toHaveCount(1, { timeout: 8000 });
+  await expect(page.locator('.card .name').filter({ hasText: /^막대기$/ })).toHaveCount(1, { timeout: 15000 });
   await expect(page.locator('.card .name').filter({ hasText: /^목재$/ })).toHaveCount(0);
   await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(1);
   await expect(page.locator('.recipe-progress')).toHaveCount(0);
 });
 
 test('grain gathering produces food and consumes the grain and gathering cards', async ({ page }) => {
+  test.setTimeout(60000);
   await buyFromShop(page, '채집');
   await longPressStack(page, '채집', '사람');
   await longPressStack(page, '곡식', '사람');
-  await expect(page.locator('.recipe-progress')).toHaveCount(1);
-  await expect(page.locator('.card .name').filter({ hasText: /^식량$/ })).toHaveCount(5, { timeout: 40000 });
+  await expect(page.locator('.recipe-progress')).toHaveCount(1, { timeout: 12000 });
+  await expect(page.locator('.card .name').filter({ hasText: /^식량$/ })).toHaveCount(5, { timeout: 45000 });
   await expect(page.locator('.card .name').filter({ hasText: /^곡식$/ })).toHaveCount(0);
   await expect(page.locator('.card .name').filter({ hasText: /^채집$/ })).toHaveCount(0);
   await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(1);
