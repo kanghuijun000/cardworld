@@ -54,6 +54,7 @@ test('long-press drag can sell a single card', async ({ page }) => {
   expect(source).not.toBeNull();
   expect(destination).not.toBeNull();
 
+  await target.hover();
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await target.evaluate(el => { el.addEventListener('pointerdown', () => { el.dataset.testPointerDown = 'received'; }, { once: true }); });
   await page.mouse.down();
