@@ -137,12 +137,51 @@ test('wood is deleted after five production cycles while the person remains', as
 
 async function buyFromShop(page, name) {
   await page.getByRole('button', { name: /상점 열기/ }).click();
-  const item = page.locator('.shop-card').filter({
+  let item = page.locator('.shop-card').filter({
     has: page.locator('strong').getByText(name, { exact: true })
   });
+  if (await item.count() === 0) {
+    await page.locator('[data-tab="actions"]').click();
+    item = page.locator('.shop-card').filter({
+      has: page.locator('strong').getByText(name, { exact: true })
+    });
+  }
   await expect(item).toHaveCount(1);
   await item.getByRole('button', { name: /구매/ }).click();
-  await expect(page.locator('.card .name').filter({ hasText: new RegExp('^' + name + '$') })).toHaveCount(1);
+  await expect(page.locator('.card .name').filter({ hasText: new RegExp('^' + name + '
+
+test('stone mining produces five stone blocks and deletes the depleted stone card', async ({ page }) => {
+  await buyFromShop(page, '돌');
+  await longPressStack(page, '돌', '사람');
+  await expect(page.locator('.recipe-progress')).toHaveCount(1);
+  await expect(page.locator('.card .name').filter({ hasText: /^석재$/ })).toHaveCount(5, { timeout: 40000 });
+  await expect(page.locator('.card .name').filter({ hasText: /^돌$/ })).toHaveCount(0);
+  await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(1);
+  await expect(page.locator('.recipe-progress')).toHaveCount(0);
+});
+
+test('one-time wood material is consumed when a stick is crafted', async ({ page }) => {
+  await buyFromShop(page, '목재');
+  await longPressStack(page, '목재', '사람');
+  await expect(page.locator('.card .name').filter({ hasText: /^막대기$/ })).toHaveCount(1, { timeout: 8000 });
+  await expect(page.locator('.card .name').filter({ hasText: /^목재$/ })).toHaveCount(0);
+  await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(1);
+  await expect(page.locator('.recipe-progress')).toHaveCount(0);
+});
+
+test('grain gathering produces food and consumes the grain and gathering cards', async ({ page }) => {
+  await buyFromShop(page, '채집');
+  await longPressStack(page, '채집', '사람');
+  await longPressStack(page, '곡식', '사람');
+  await expect(page.locator('.recipe-progress')).toHaveCount(1);
+  await expect(page.locator('.card .name').filter({ hasText: /^식량$/ })).toHaveCount(5, { timeout: 40000 });
+  await expect(page.locator('.card .name').filter({ hasText: /^곡식$/ })).toHaveCount(0);
+  await expect(page.locator('.card .name').filter({ hasText: /^채집$/ })).toHaveCount(0);
+  await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(1);
+});
+) })).toHaveCount(1);
+  await page.getByRole('button', { name: /상점 닫기/ }).click();
+  await expect(page.locator('#shop')).not.toHaveClass(/open/);
 }
 
 test('stone mining produces five stone blocks and deletes the depleted stone card', async ({ page }) => {
