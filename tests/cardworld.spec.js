@@ -1,0 +1,58 @@
+const { test, expect } = require('@playwright/test');
+
+test.beforeEach(async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') pageErrors.push(message.text());
+  });
+  await page.goto('/');
+  await expect(page.locator('#workspace')).toBeVisible();
+  expect(pageErrors, 'browser console/page errors during startup').toEqual([]);
+});
+
+test('starts with the expected three cards and core interface', async ({ page }) => {
+  await expect(page).toHaveTitle('CardWorld');
+  await expect(page.locator('.card')).toHaveCount(3);
+  await expect(page.locator('.card .name')).toHaveText(['사람', '나무', '곡식']);
+  await expect(page.locator('#gold')).toHaveText('180');
+  await expect(page.locator('#sell')).toBeVisible();
+});
+
+test('shop opens, displays resources, and purchases a card', async ({ page }) => {
+  await page.getByRole('button', { name: /상점 열기/ }).click();
+  await expect(page.locator('#shop')).toHaveClass(/open/);
+  const fruit = page.locator('.shop-card').filter({ has: page.locator('strong', { hasText: '과일' }) });
+  await expect(fruit).toBeVisible();
+  await fruit.getByRole('button', { name: /구매/ }).click();
+  await expect(page.locator('.card')).toHaveCount(4);
+  await expect(page.locator('.card .name')).toContainText('과일');
+  await expect(page.locator('#gold')).toHaveText('156');
+});
+
+test('shop item description toggles without purchasing', async ({ page }) => {
+  await page.getByRole('button', { name: /상점 열기/ }).click();
+  const wood = page.locator('.shop-card').filter({ has: page.locator('strong', { hasText: '나무' }) });
+  await wood.click();
+  await expect(wood).toHaveClass(/show-description/);
+  await expect(wood.locator('.description')).toContainText('5회 생산하면 소멸');
+  await expect(page.locator('.card')).toHaveCount(3);
+});
+
+test('long-press drag can sell a single card', async ({ page }) => {
+  const target = page.locator('.card').filter({ has: page.locator('.name', { hasText: '곡식' }) });
+  const source = await target.boundingBox();
+  const destination = await page.locator('#sell').boundingBox();
+  expect(source).not.toBeNull();
+  expect(destination).not.toBeNull();
+
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(430);
+  await page.mouse.move(destination.x + destination.width / 2, destination.y + destination.height / 2, { steps: 8 });
+  await page.mouse.up();
+
+  await expect(page.locator('.card')).toHaveCount(2);
+  await expect(page.locator('.card .name')).not.toContainText('곡식');
+  await expect(page.locator('#gold')).toHaveText('189');
+});
