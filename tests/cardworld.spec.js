@@ -22,7 +22,10 @@ test('starts with the expected three cards and core interface', async ({ page })
 test('shop opens, displays resources, and purchases a card', async ({ page }) => {
   await page.getByRole('button', { name: /상점 열기/ }).click();
   await expect(page.locator('#shop')).toHaveClass(/open/);
-  const fruit = page.locator('.shop-card').filter({ has: page.locator('strong', { hasText: '과일' }) });
+  const fruit = page.locator('.shop-card').filter({
+    has: page.locator('strong').getByText('과일', { exact: true })
+  });
+  await expect(fruit).toHaveCount(1);
   await expect(fruit).toBeVisible();
   await fruit.getByRole('button', { name: /구매/ }).click();
   await expect(page.locator('.card')).toHaveCount(4);
@@ -32,7 +35,10 @@ test('shop opens, displays resources, and purchases a card', async ({ page }) =>
 
 test('shop item description toggles without purchasing', async ({ page }) => {
   await page.getByRole('button', { name: /상점 열기/ }).click();
-  const wood = page.locator('.shop-card').filter({ has: page.locator('strong', { hasText: '나무' }) });
+  const wood = page.locator('.shop-card').filter({
+    has: page.locator('strong').getByText('나무', { exact: true })
+  });
+  await expect(wood).toHaveCount(1);
   await wood.click();
   await expect(wood).toHaveClass(/show-description/);
   await expect(wood.locator('.description')).toContainText('5회 생산하면 소멸');
@@ -40,7 +46,9 @@ test('shop item description toggles without purchasing', async ({ page }) => {
 });
 
 test('long-press drag can sell a single card', async ({ page }) => {
-  const target = page.locator('.card').filter({ has: page.locator('.name', { hasText: '곡식' }) });
+  const target = page.locator('.card').filter({
+    has: page.locator('.name').getByText('곡식', { exact: true })
+  });
   const source = await target.boundingBox();
   const destination = await page.locator('#sell').boundingBox();
   expect(source).not.toBeNull();
@@ -48,8 +56,15 @@ test('long-press drag can sell a single card', async ({ page }) => {
 
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await page.mouse.down();
-  await page.waitForTimeout(430);
-  await page.mouse.move(destination.x + destination.width / 2, destination.y + destination.height / 2, { steps: 8 });
+  // The game's actual long-press threshold is 380 ms.
+  await expect(page.locator('#dragPreview')).toBeVisible({ timeout: 1500 });
+
+  await page.mouse.move(
+    destination.x + destination.width / 2,
+    destination.y + destination.height / 2,
+    { steps: 12 }
+  );
+  await expect(page.locator('#dragPreview')).toHaveClass(/over-sell/);
   await page.mouse.up();
 
   await expect(page.locator('.card')).toHaveCount(2);
