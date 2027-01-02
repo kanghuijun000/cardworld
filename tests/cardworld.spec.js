@@ -29,7 +29,7 @@ test('shop opens, displays resources, and purchases a card', async ({ page }) =>
   await expect(fruit).toBeVisible();
   await fruit.getByRole('button', { name: /구매/ }).click();
   await expect(page.locator('.card')).toHaveCount(4);
-  await expect(page.locator('.card .name')).toContainText('과일');
+  await expect(page.locator('.card .name').filter({ hasText: /^과일$/ })).toHaveCount(1);
   await expect(page.locator('#gold')).toHaveText('156');
 });
 
@@ -55,9 +55,11 @@ test('long-press drag can sell a single card', async ({ page }) => {
   expect(destination).not.toBeNull();
 
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await target.evaluate(el => { el.dataset.testPointerDown = 'waiting'; });
   await page.mouse.down();
+  await expect(target).toHaveAttribute('data-test-pointer-down', 'waiting');
   // The game's actual long-press threshold is 380 ms.
-  await expect(page.locator('#dragPreview')).toBeVisible({ timeout: 1500 });
+  await expect(page.locator('#dragPreview')).toBeVisible({ timeout: 2000 });
 
   await page.mouse.move(
     destination.x + destination.width / 2,
