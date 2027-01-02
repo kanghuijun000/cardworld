@@ -550,7 +550,7 @@ function centerStartingView(){
  const step=cardWidth+gap;
  const start=cards.length===0;
  if(start){seed('사람',startCenterX-step,startY);seed('나무',startCenterX,startY);seed('곡식',startCenterX+step,startY);}
- panX=rect.width/2-startCenterX;
+ panX=rect.width/2-cardWidth/2-startCenterX;
  panY=rect.height/2-startY;
  worldTransform();
 }
