@@ -55,9 +55,9 @@ test('long-press drag can sell a single card', async ({ page }) => {
   expect(destination).not.toBeNull();
 
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
-  await target.evaluate(el => { el.dataset.testPointerDown = 'waiting'; });
+  await target.evaluate(el => { el.addEventListener('pointerdown', () => { el.dataset.testPointerDown = 'received'; }, { once: true }); });
   await page.mouse.down();
-  await expect(target).toHaveAttribute('data-test-pointer-down', 'waiting');
+  await expect(target).toHaveAttribute('data-test-pointer-down', 'received');
   // The game's actual long-press threshold is 380 ms.
   await expect(page.locator('#dragPreview')).toBeVisible({ timeout: 2000 });
 
