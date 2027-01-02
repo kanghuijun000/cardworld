@@ -1,9 +1,6 @@
 name: CardWorld browser tests
 
 on:
-  push:
-    branches:
-      - test/cardworld-playwright-browser
   pull_request:
     branches:
       - fix/cardworld-production-regressions
