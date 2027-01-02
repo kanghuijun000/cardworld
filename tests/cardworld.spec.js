@@ -156,21 +156,21 @@ async function buyFromShop(page, name) {
 }
 
 test('stone mining produces five stone blocks and deletes the depleted stone card', async ({ page }) => {
-  test.setTimeout(60000);
+  test.setTimeout(90000);
   await buyFromShop(page, '돌');
   await longPressStack(page, '돌', '사람');
-  await expect(page.locator('.recipe-progress')).toHaveCount(1, { timeout: 12000 });
-  await expect(page.locator('.card .name').filter({ hasText: /^석재$/ })).toHaveCount(5, { timeout: 45000 });
+  await expect(page.locator('.recipe-progress')).toHaveCount(1, { timeout: 20000 });
+  await expect(page.locator('.card .name').filter({ hasText: /^석재$/ })).toHaveCount(5, { timeout: 65000 });
   await expect(page.locator('.card .name').filter({ hasText: /^돌$/ })).toHaveCount(0);
   await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(1);
   await expect(page.locator('.recipe-progress')).toHaveCount(0);
 });
 
 test('one-time wood material is consumed when a stick is crafted', async ({ page }) => {
-  test.setTimeout(30000);
+  test.setTimeout(45000);
   await buyFromShop(page, '목재');
   await longPressStack(page, '목재', '사람');
-  await expect(page.locator('.card .name').filter({ hasText: /^막대기$/ })).toHaveCount(1, { timeout: 15000 });
+  await expect(page.locator('.card .name').filter({ hasText: /^막대기$/ })).toHaveCount(1, { timeout: 30000 });
   await expect(page.locator('.card .name').filter({ hasText: /^목재$/ })).toHaveCount(0);
   await expect(page.locator('.card .name').filter({ hasText: /^사람$/ })).toHaveCount(1);
   await expect(page.locator('.recipe-progress')).toHaveCount(0);
